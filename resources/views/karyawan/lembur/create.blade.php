@@ -45,6 +45,21 @@
                 </div>
             </div>
 
+            {{-- Error validasi server (sebelumnya senyap: submit gagal hanya "refresh") --}}
+            @if ($errors->any())
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 mt-2 flex gap-2.5">
+                    <i data-lucide="alert-circle" class="text-rose-600 shrink-0 mt-0.5" style="width:18px;height:18px;"></i>
+                    <div>
+                        <p class="text-[12px] font-semibold text-rose-700">Pengajuan gagal dikirim</p>
+                        <ul class="mt-1 space-y-0.5">
+                            @foreach ($errors->all() as $error)
+                                <li class="text-[11px] text-rose-600">{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
             <form method="POST" action="/lembur/store" id="form_lembur" autocomplete="off">
                 @csrf
 

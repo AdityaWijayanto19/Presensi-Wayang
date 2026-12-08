@@ -81,7 +81,7 @@ class ImageService
         }
     }
 
-    public function processBase64(string $base64, string $nik, string $type, string $folder = 'absensi'): ?string
+    public function processBase64(string $base64, string $nik, string $type, string $folder = 'absensi', ?string $customName = null): ?string
     {
         $start = microtime(true);
         $tempFile = null;
@@ -107,7 +107,10 @@ class ImageService
             file_put_contents($tempFile, $decoded);
 
             $image = $this->imageManager->decodePath($tempFile);
-            $filename = "{$nik}_" . now('Asia/Jakarta')->format('Y-m-d') . "_{$type}.webp";
+            // Nama default = {nik}_{tanggal}_{type} — cukup untuk 1 foto per tipe per hari
+            // (absensi). Untuk kasus yang bisa lebih dari 1 record per hari (lembur 2x/hari),
+            // caller WAJIB memberi $customName unik supaya file tidak saling menimpa.
+            $filename = ($customName ?: "{$nik}_" . now('Asia/Jakarta')->format('Y-m-d') . "_{$type}") . '.webp';
 
             if ($image->width() > self::MAIN_WIDTH) {
                 $image = $image->scaleDown(width: self::MAIN_WIDTH);

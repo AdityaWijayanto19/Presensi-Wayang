@@ -110,6 +110,18 @@ class LemburService
         return $approvedAt !== '' && $approvedAt > self::tglLembur($lembur);
     }
 
+    /**
+     * Catat penolakan business-rule ke log. Sebelumnya penolakan hanya dikembalikan
+     * ke layar sehingga penyebab submit gagal di production tidak tersimpan di mana pun.
+     */
+    private static function logTolakan(string $alasan, ?int $id = null, ?string $nik = null, array $context = []): void
+    {
+        Log::warning('Lembur ditolak: ' . $alasan, array_merge([
+            'lembur_id' => $id,
+            'nik' => $nik,
+        ], $context));
+    }
+
     // ======================================================================
     // Kalkulasi harian (gabungan maksimal 2 sesi lembur pada 1 tanggal)
     // ======================================================================
@@ -363,6 +375,7 @@ class LemburService
 
         $canSubmit = $this->canSubmit($karyawanFresh, $tglLembur);
         if (!$canSubmit['can']) {
+            self::logTolakan('storePengajuan: ' . $canSubmit['message'], null, $nik, ['tgl_lembur' => $tglLembur, 'durasi_jam' => $request->durasi_jam]);
             return ['success' => false, 'message' => $canSubmit['message']];
         }
 
@@ -416,6 +429,7 @@ class LemburService
 
             if ($sehariIni->count() >= Lembur::MAKS_PER_HARI) {
                 DB::rollBack();
+                self::logTolakan('storePengajuan: melebihi ' . Lembur::MAKS_PER_HARI . 'x per hari', null, $nik, ['tgl_lembur' => $tglLembur]);
                 return ['success' => false, 'message' => 'Anda sudah mengajukan lembur ' . Lembur::MAKS_PER_HARI . 'x pada tanggal tersebut!'];
             }
 
@@ -435,6 +449,11 @@ class LemburService
 
                 if ($rencanaMulai->lt($sesiSelesai) && $batasSelesai->gt($sesiMulai)) {
                     DB::rollBack();
+                    self::logTolakan('storePengajuan: tumpang tindih dengan sesi lain', null, $nik, [
+                        'tgl_lembur' => $tglLembur,
+                        'sesi_lama' => $sesiMulai->format('H:i') . '-' . $sesiSelesai->format('H:i'),
+                        'sesi_baru' => $rencanaMulai->format('H:i') . '-' . $batasSelesai->format('H:i'),
+                    ]);
                     return ['success' => false, 'message' => 'Jam lembur bertabrakan dengan sesi lembur Anda yang sudah ada pada tanggal tersebut (' . $sesiMulai->format('H:i') . ' - ' . $sesiSelesai->format('H:i') . ').'];
                 }
             }
@@ -700,9 +719,13 @@ class LemburService
     public function storeFoto(Request $request, int $id, string $nik): array
     {
         $lembur = Lembur::where('id', $id)->where('nik', $nik)->where('status', LemburStatus::Approved->value)->first();
-        if (!$lembur) return ['success' => false, 'message' => 'Akses ditolak'];
+        if (!$lembur) {
+            self::logTolakan('storeFoto: akses ditolak (bukan milik karyawan / status bukan approved)', $id, $nik);
+            return ['success' => false, 'message' => 'Akses ditolak'];
+        }
 
         if (!self::isHariHLembur($lembur) && !self::isRecoveryAdmin($lembur)) {
+            self::logTolakan('storeFoto: di luar hari-H', $id, $nik, ['tgl_lembur' => self::tglLembur($lembur)]);
             return ['success' => false, 'message' => 'Foto lembur hanya bisa diambil pada tanggal lembur (' . self::tglLembur($lembur) . ').'];
         }
 
@@ -711,11 +734,13 @@ class LemburService
         $fieldWaktu = $type === 'mulai' ? 'waktu_mulai' : 'waktu_selesai';
 
         if (!empty($lembur->{$fieldFoto})) {
+            self::logTolakan('storeFoto: foto ' . $type . ' sudah ada', $id, $nik);
             return ['success' => false, 'message' => 'Foto ' . $type . ' lembur sudah ada!'];
         }
 
         if ($type === 'selesai') {
             if (empty($lembur->waktu_mulai)) {
+                self::logTolakan('storeFoto: foto selesai sebelum foto mulai', $id, $nik);
                 return ['success' => false, 'message' => 'Foto mulai belum diambil. Silakan ambil foto mulai terlebih dahulu.'];
             }
             $selisih = \Carbon\Carbon::parse($lembur->waktu_mulai)->diffInMinutes(now('Asia/Jakarta'));
@@ -726,13 +751,19 @@ class LemburService
                 $sisaStr = '';
                 if ($sisaJam > 0) $sisaStr .= $sisaJam . ' jam ';
                 if ($sisaMenit > 0) $sisaStr .= $sisaMenit . ' menit';
+                self::logTolakan('storeFoto: foto selesai kurang dari 1 jam setelah foto mulai', $id, $nik, ['selisih_menit' => $selisih]);
                 return ['success' => false, 'message' => 'Foto selesai baru bisa diambil setelah 1 jam foto mulai. Sisa waktu: ' . trim($sisaStr) . '.'];
             }
         }
 
         $imageService = app(ImageService::class);
-        $path = $imageService->processBase64($request->image, $nik, 'lembur_' . $type, 'lembur');
+        // Nama file unik per record lembur (id): pola lama {nik}_{tanggal}_{type} tabrakan
+        // untuk 2 sesi lembur pada tanggal yang sama — foto sesi ke-2 menimpa sesi ke-1
+        // sehingga tampilan modal detail & PDF tidak sinkron.
+        $namaFoto = $nik . '_' . now('Asia/Jakarta')->format('Y-m-d') . '_lembur_' . $type . '_' . $lembur->id;
+        $path = $imageService->processBase64($request->image, $nik, 'lembur_' . $type, 'lembur', $namaFoto);
         if (!$path) {
+            self::logTolakan('storeFoto: gagal menyimpan foto (decode/simpan file)', $id, $nik, ['type' => $type]);
             return ['success' => false, 'message' => 'Gagal menyimpan foto.'];
         }
 
@@ -854,7 +885,10 @@ class LemburService
         $lembur = Lembur::where('id', $id)->where('nik', $nik)
             ->whereIn('status', [LemburStatus::Approved->value, LemburStatus::Unpaid->value, LemburStatus::UploadLaporan->value])
             ->first();
-        if (!$lembur) return ['success' => false, 'message' => 'Akses ditolak'];
+        if (!$lembur) {
+            self::logTolakan('storeLaporanLembur: akses ditolak (bukan milik karyawan / status tidak diizinkan)', $id, $nik);
+            return ['success' => false, 'message' => 'Akses ditolak'];
+        }
 
         // Jalur "upload_laporan": super_admin meminta laporan tanpa foto, jadi hard cutoff
         // hari-H dan syarat foto mulai/selesai tidak berlaku. Sekaligus penanda bahwa laporan
@@ -862,23 +896,35 @@ class LemburService
         $lewatiAtasan = $lembur->status === LemburStatus::UploadLaporan;
 
         if ($isEdit && $lembur->laporan_status !== LemburStatus::Rejected) {
+            self::logTolakan('storeLaporanLembur: edit tapi laporan tidak berstatus ditolak', $id, $nik);
             return ['success' => false, 'message' => 'Laporan ini tidak dalam status ditolak'];
         }
 
         if (!$isEdit && $lembur->laporan_status !== null) {
+            self::logTolakan('storeLaporanLembur: laporan sudah pernah dikirim', $id, $nik);
             return ['success' => false, 'message' => 'Laporan sudah pernah dikirim. Gunakan Edit Laporan.'];
         }
 
         if (!$isEdit && !$lewatiAtasan && !self::isHariHLembur($lembur) && !self::isRecoveryAdmin($lembur)) {
+            self::logTolakan('storeLaporanLembur: di luar hari-H', $id, $nik, ['tgl_lembur' => self::tglLembur($lembur)]);
             return ['success' => false, 'message' => 'Laporan lembur hanya bisa dikirim pada tanggal lembur (' . self::tglLembur($lembur) . ').'];
         }
 
         if (!$isEdit && !$lewatiAtasan && (empty($lembur->foto_mulai) || empty($lembur->foto_selesai))) {
+            self::logTolakan('storeLaporanLembur: foto belum lengkap', $id, $nik, [
+                'foto_mulai' => $lembur->foto_mulai,
+                'foto_selesai' => $lembur->foto_selesai,
+                'waktu_mulai' => $lembur->waktu_mulai,
+                'waktu_selesai' => $lembur->waktu_selesai,
+            ]);
             return ['success' => false, 'message' => 'Foto mulai dan selesai lembur harus diupload terlebih dahulu.'];
         }
 
         $karyawan = Karyawan::where('nik', $nik)->first();
-        if (!$karyawan) return ['success' => false, 'message' => 'Data karyawan tidak ditemukan'];
+        if (!$karyawan) {
+            self::logTolakan('storeLaporanLembur: data karyawan tidak ditemukan', $id, $nik);
+            return ['success' => false, 'message' => 'Data karyawan tidak ditemukan'];
+        }
 
         $initialLaporan = self::initialLaporanStatus($karyawan, $lewatiAtasan);
         // Tanpa atasan berarti antrian approval hanya di super_admin, dan notifikasi
@@ -904,6 +950,22 @@ class LemburService
                         $imagePaths[] = $path;
                     }
                 }
+            }
+
+            // Semua foto wajib terproses. processUpload mengembalikan null saat file gagal
+            // di-decode — kalau dilewati diam-diam, laporan tersimpan tanpa sebagian foto
+            // tanpa sepengetahuan karyawan. Lebih baik gagal dengan pesan jelas.
+            $jumlahUpload = count($request->file('laporan_images') ?? []);
+            if ($jumlahUpload > 0 && count($imagePaths) !== $jumlahUpload) {
+                foreach ($imagePaths as $imgPath) {
+                    Storage::disk('public')->delete($imgPath);
+                }
+                DB::rollBack();
+                self::logTolakan('storeLaporanLembur: ada foto hasil kerja yang gagal diproses', $id, $nik, [
+                    'jumlah_upload' => $jumlahUpload,
+                    'jumlah_terproses' => count($imagePaths),
+                ]);
+                return ['success' => false, 'message' => 'Ada foto hasil kerja yang gagal diproses. Pastikan format foto JPG/JPEG/PNG/WebP dan coba kirim ulang.'];
             }
 
             $lembur->update([

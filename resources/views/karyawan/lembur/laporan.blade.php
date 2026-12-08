@@ -24,6 +24,23 @@
     @php
         $lembur = $data->lembur;
         $tglLembur = $lembur->tgl_lembur instanceof \Carbon\Carbon ? $lembur->tgl_lembur->format('d M Y') : $lembur->tgl_lembur;
+
+        // Batas ukuran upload dari php.ini (upload_max_filesize / post_max_size) untuk
+        // validasi client-side. Tanpa ini, total foto yang kelewat post_max_size dibuang
+        // PHP sebelum masuk Laravel sehingga submit gagal tanpa pesan.
+        $parseIniSize = function ($value): int {
+            $value = trim((string) $value);
+            $unit = strtolower(substr($value, -1));
+            $num = (float) $value;
+
+            return (int) $num * match ($unit) {
+                'g' => 1073741824,
+                'm' => 1048576,
+                'k' => 1024,
+                default => 1,
+            };
+        };
+        $maxPostBytes = max(2 * 1048576, $parseIniSize(ini_get('post_max_size')) - 2 * 1048576);
     @endphp
 
     <div class="flex mt-[70px]">
@@ -76,6 +93,21 @@
                     </div>
                 @endif
             </div>
+
+            {{-- Error validasi server (sebelumnya senyap: submit gagal hanya "refresh") --}}
+            @if ($errors->any())
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 mt-3 flex gap-2.5">
+                    <i data-lucide="alert-circle" class="text-rose-600 shrink-0 mt-0.5" style="width:18px;height:18px;"></i>
+                    <div>
+                        <p class="text-[12px] font-semibold text-rose-700">Laporan gagal dikirim</p>
+                        <ul class="mt-1 space-y-0.5">
+                            @foreach ($errors->all() as $error)
+                                <li class="text-[11px] text-rose-600">{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
 
             {{-- Form Laporan --}}
             <form method="POST" action="{{ $isEdit ?? false ? '/lembur/' . $lembur->id . '/laporan/update' : '/lembur/' . $lembur->id . '/laporan' }}" id="form_laporan" autocomplete="off" enctype="multipart/form-data" class="mt-3">
@@ -281,22 +313,48 @@
         document.getElementById('form_laporan').addEventListener('submit', function(e) {
             e.preventDefault();
 
+            // Guard anti double-submit: dialog konfirmasi bisa dibuka berkali-kali
+            // sebelum submit pertama selesai, yang berujung "Laporan sudah pernah dikirim".
+            if (window.__laporanSubmitting) return false;
+            window.__laporanSubmitting = true;
+
+            var fail = function (text) {
+                window.__laporanSubmitting = false;
+                Swal.fire({ title: 'Error!', icon: 'warning', text: text, confirmButtonColor: '#7a5234' });
+                return false;
+            };
+
             var deskripsi = document.getElementById('deskripsi_pekerjaan').value.trim();
             if (deskripsi.length < 10) {
-                Swal.fire({ title: 'Error!', icon: 'warning', text: 'Deskripsi pekerjaan minimal 10 karakter!', confirmButtonColor: '#7a5234' });
-                return false;
+                return fail('Deskripsi pekerjaan minimal 10 karakter!');
             }
 
             if (files.length < 2) {
-                Swal.fire({ title: 'Error!', icon: 'warning', text: 'Foto hasil kerja minimal 2 foto!', confirmButtonColor: '#7a5234' });
-                return false;
+                return fail('Foto hasil kerja minimal 2 foto!');
             }
 
+            if (input.files.length !== files.length) {
+                return fail('Foto tidak terbaca oleh browser. Coba pilih ulang foto-nya.');
+            }
+
+            // Validasi format & ukuran SEBELUM submit: server menolak file yang tidak
+            // valid (JPG/JPEG/PNG/WebP, maks 4MB per file) — kalau lolos client tapi
+            // ditolak server, dulu error-nya tidak tampil sama sekali.
+            var allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+            var totalBytes = 0;
             for (let f of files) {
                 if (f.size > 4 * 1024 * 1024) {
-                    Swal.fire({ title: 'Error!', icon: 'warning', text: 'Ukuran foto maksimal 4MB!', confirmButtonColor: '#7a5234' });
-                    return false;
+                    return fail('Ukuran foto "' + f.name + '" melebihi 4MB!');
                 }
+                if (f.type && allowedTypes.indexOf(f.type) === -1) {
+                    return fail('Format foto "' + f.name + '" tidak didukung (' + (f.type || 'tidak diketahui') + '). Gunakan JPG, JPEG, PNG, atau WebP.');
+                }
+                totalBytes += f.size;
+            }
+
+            var maxTotal = {{ $maxPostBytes }};
+            if (totalBytes > maxTotal) {
+                return fail('Total ukuran foto ' + (totalBytes / 1048576).toFixed(1) + ' MB melebihi batas upload server (' + (maxTotal / 1048576).toFixed(0) + ' MB). Kurangi jumlah atau ukuran foto.');
             }
 
             Swal.fire({
@@ -309,7 +367,13 @@
                 confirmButtonText: 'Ya, Kirim!',
                 cancelButtonText: 'Batal'
             }).then((result) => {
-                if (result.isConfirmed) { document.getElementById('form_laporan').submit(); }
+                if (result.isConfirmed) {
+                    var btn = document.querySelector('#form_laporan .btn-primary');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
+                    document.getElementById('form_laporan').submit();
+                } else {
+                    window.__laporanSubmitting = false;
+                }
             });
         });
     });

@@ -117,7 +117,7 @@
                         <i data-lucide="paperclip" style="width:12px;height:12px;"></i> File TTD
                     </a>
                     @endif
-                    @can('cuti-edit')
+                    @role('super_admin')
                     <button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 edit-cuti"
                         data-id="{{ $d->id }}"
                         data-durasi="{{ $d->durasi_hari }}"
@@ -127,7 +127,7 @@
                         @click="open = false">
                         <i data-lucide="pencil" style="width:12px;height:12px;"></i> Edit
                     </button>
-                    @endcan
+                    @endrole
                     @can('cuti-delete')
                     <form action="/cuti/{{ $d->id }}/delete" method="POST" class="m-0">
                         @csrf

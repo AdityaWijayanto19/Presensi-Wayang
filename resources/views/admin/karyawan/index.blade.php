@@ -96,7 +96,7 @@
                                 class="hidden md:table-cell px-2 py-1.5 text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider">
                                 Unit Perusahaan</th>
                             <th class="px-2 py-1.5 text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider"
-                                width="170">Actions</th>
+                                width="170">Aksi</th>
                         </tr>
                     </thead>
 

@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Service;
 
+use App\Http\Requests\Concerns\LogsValidationFailure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreLaporanLemburRequest extends FormRequest
 {
+    use LogsValidationFailure;
+
     public function authorize(): bool
     {
         return true;
@@ -16,7 +19,7 @@ class StoreLaporanLemburRequest extends FormRequest
         return [
             'deskripsi_pekerjaan' => 'required|string|min:10|max:3000',
             'laporan_images' => 'required|array|min:2|max:5',
-            'laporan_images.*' => 'required|image|mimes:jpg,jpeg,png|max:4096',
+            'laporan_images.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
         ];
     }
 
@@ -31,8 +34,8 @@ class StoreLaporanLemburRequest extends FormRequest
             'laporan_images.min' => 'Foto hasil kerja minimal 2 foto.',
             'laporan_images.max' => 'Foto hasil kerja maksimal 5 foto.',
             'laporan_images.*.required' => 'Setiap foto wajib diupload.',
-            'laporan_images.*.image' => 'File harus berupa gambar.',
-            'laporan_images.*.mimes' => 'Format gambar harus JPG, JPEG, atau PNG.',
+            'laporan_images.*.image' => 'File harus berupa gambar yang valid (JPG, JPEG, PNG, atau WebP).',
+            'laporan_images.*.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WebP. Foto HEIC/HEIF tidak didukung — ubah dulu ke JPEG.',
             'laporan_images.*.max' => 'Ukuran gambar maksimal 4MB.',
         ];
     }

@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Service;
 
+use App\Http\Requests\Concerns\LogsValidationFailure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreFotoLemburRequest extends FormRequest
 {
+    use LogsValidationFailure;
+
     public function authorize(): bool
     {
         return true;
