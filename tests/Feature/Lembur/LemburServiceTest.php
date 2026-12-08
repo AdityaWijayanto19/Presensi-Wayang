@@ -769,14 +769,38 @@ class LemburServiceTest extends TestCase
         $this->assertFalse($summary['is_prorate']);
     }
 
-    public function test_summarize_daily_pakai_durasi_menit_aktual_jika_ada(): void
+    public function test_summarize_daily_memakai_durasi_jam_bulat_sebagai_sumber_resmi(): void
     {
-        // durasi_menit aktual (100 menit) menang atas durasi_jam rencana (2 jam).
+        // durasi_jam (bulat 30 menit, tampil di tabel admin) menang atas durasi_menit
+        // mentah — supaya akumulasi tabel admin & cetak laporan selalu sama.
         $summary = LemburService::summarizeDaily([
             (object) ['durasi_menit' => 100, 'durasi_jam' => 2],
         ]);
 
+        $this->assertSame(120, $summary['menit']);
+        $this->assertEquals(2, $summary['jam']);
+    }
+
+    public function test_summarize_daily_fallback_durasi_menit_saat_durasi_jam_kosong(): void
+    {
+        // Data lama tanpa durasi_jam tetap memakai durasi_menit apa adanya.
+        $summary = LemburService::summarizeDaily([
+            (object) ['durasi_menit' => 100, 'durasi_jam' => 0],
+        ]);
+
         $this->assertSame(100, $summary['menit']);
+    }
+
+    public function test_summarize_daily_nilai_bulat_sesuai_tabel_admin(): void
+    {
+        // Regresi kasus nyata: menit mentah 298 & 148 tetap tampil 5 + 2,5 = 7,5 jam
+        // (bukan akumulasi mentah 7,4 jam) — sinkron dengan kolom durasi tabel admin.
+        $sesi1 = LemburService::summarizeDaily([(object) ['durasi_menit' => 298, 'durasi_jam' => 5]]);
+        $sesi2 = LemburService::summarizeDaily([(object) ['durasi_menit' => 148, 'durasi_jam' => 2.5]]);
+
+        $this->assertSame(300, $sesi1['menit']);
+        $this->assertSame(150, $sesi2['menit']);
+        $this->assertSame(7.5, $sesi1['jam'] + $sesi2['jam']);
     }
 
     public function test_attach_daily_totals_anotasi_per_tanggal(): void

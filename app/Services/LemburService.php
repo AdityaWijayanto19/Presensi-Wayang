@@ -127,16 +127,18 @@ class LemburService
     // ======================================================================
 
     /**
-     * Total menit efektif 1 record: pakai durasi_menit aktual (hasil foto selesai)
-     * jika ada, kalau belum ada pakai rencana durasi_jam.
+     * Total menit efektif 1 record: pakai durasi_jam (dibulatkan ke kelipatan 30 menit
+     * saat foto selesai) sebagai sumber resmi supaya tabel admin, PDF laporan, cetak
+     * laporan lembur, dan rekap presensi menampilkan akumulasi yang sama.
+     * Fallback ke durasi_menit (mentah) hanya untuk data lama yang durasi_jam-nya masih 0.
      */
     private static function menitRecord(object $lembur): int
     {
-        if (!empty($lembur->durasi_menit)) {
-            return (int) $lembur->durasi_menit;
+        if (!empty($lembur->durasi_jam)) {
+            return (int) round(((float) $lembur->durasi_jam) * 60);
         }
 
-        return (int) round(((float) ($lembur->durasi_jam ?? 0)) * 60);
+        return (int) ($lembur->durasi_menit ?? 0);
     }
 
     /**
