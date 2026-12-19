@@ -58,22 +58,61 @@ class MarkUnpaid extends Command
             $this->error('Query wfhBelumPulang gagal: ' . $e->getMessage());
         }
 
-        $wfhList = $wfhBelumLaporan->concat($wfhBelumPulang)->unique('id');
+        $wfhList = $wfhBelumLaporan->map(fn ($w) => (object) array_merge((array) $w, ['_kelompok' => 'belum_laporan']))
+            ->concat($wfhBelumPulang->map(fn ($w) => (object) array_merge((array) $w, ['_kelompok' => 'belum_pulang'])))
+            ->unique('id');
 
         if ($wfhList->isEmpty()) {
             $this->info('No WFH records to mark as unpaid.');
             return 0;
         }
 
-        $affected = DB::table('wfhs')
-            ->whereIn('id', $wfhList->pluck('id'))
-            ->update(['status' => WfhStatus::Unpaid->value]);
+        // Update kondisional per baris (sekalian re-check saat eksekusi):
+        // hanya baris yang MASIH memenuhi syarat yang berubah status, dan hanya
+        // baris yang benar-benar berubah yang dikirimi notifikasi — aman terhadap
+        // race dengan submit/edit karyawan maupun double-run cron.
+        $berhasil = collect();
+        foreach ($wfhList as $wfh) {
+            try {
+                $q = DB::table('wfhs')
+                    ->where('id', $wfh->id)
+                    ->where('status', WfhStatus::Approved->value);
 
-        Log::info('MarkUnpaid: ' . $affected . ' WFH ditandai unpaid', ['ids' => $wfhList->pluck('id')->all()]);
+                if ($wfh->_kelompok === 'belum_laporan') {
+                    $q->where(function ($qq) {
+                        $qq->whereNull('laporan_deskripsi')
+                            ->orWhere('laporan_deskripsi', '')
+                            ->orWhere('laporan_status', WfhStatus::Rejected->value);
+                    });
+                } else {
+                    // Sudah absen pulang? Kalau ya, batalkan penandaan.
+                    $sudahPulang = DB::table('presensis')
+                        ->where('presensis.nik', $wfh->nik)
+                        ->where('presensis.tgl_presensi', $wfh->tgl_wfh)
+                        ->whereNotNull('presensis.jam_out')
+                        ->exists();
+                    if ($sudahPulang) {
+                        continue;
+                    }
+                    $q->whereNotNull('laporan_deskripsi')
+                        ->where('laporan_deskripsi', '!=', '')
+                        ->where('laporan_status', '!=', WfhStatus::Rejected->value);
+                }
+
+                if ($q->update(['status' => WfhStatus::Unpaid->value]) > 0) {
+                    $berhasil->push($wfh);
+                }
+            } catch (\Throwable $e) {
+                Log::error('MarkUnpaid: gagal menandai WFH id ' . $wfh->id . ': ' . $e->getMessage());
+            }
+        }
+        $affected = $berhasil->count();
+
+        Log::info('MarkUnpaid: ' . $affected . ' WFH ditandai unpaid', ['ids' => $berhasil->pluck('id')->all()]);
         $this->info("Marked {$affected} WFH records as unpaid.");
 
-        // Kirim notifikasi + web push ke setiap karyawan
-        foreach ($wfhList as $wfh) {
+        // Kirim notifikasi + web push ke setiap karyawan (hanya yang benar-benar berubah)
+        foreach ($berhasil as $wfh) {
             $reason = $this->determineReason($wfh);
             try {
                 $karyawan = \App\Models\Karyawan::where('nik', $wfh->nik)->first();
@@ -93,7 +132,7 @@ class MarkUnpaid extends Command
             }
         }
 
-        $this->info('Notifications sent to ' . $wfhList->count() . ' karyawan.');
+        $this->info('Notifications sent to ' . $berhasil->count() . ' karyawan.');
 
         cache()->forget('pending_wfh_count');
         cache()->forget('pending_wfh_admin_count');

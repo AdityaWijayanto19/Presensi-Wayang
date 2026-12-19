@@ -10,8 +10,8 @@ class LemburStatusChanged extends Notification
     use Queueable;
 
     private const STATUS_LABELS = [
-        'pending_atasan' => 'Menunggu Persetujuan Atasan',
-        'pending_admin' => 'Menunggu Persetujuan HR',
+        'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+        'pending_admin' => 'Persetujuan Pengajuan HR',
         'approved' => 'Disetujui',
         'rejected' => 'Ditolak',
         'unpaid' => 'Unpaid',

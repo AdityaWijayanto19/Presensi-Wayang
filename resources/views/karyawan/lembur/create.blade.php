@@ -90,7 +90,7 @@
                             Besok ({{ $labelBesok }})
                         </option>
                     </select>
-                    <small class="text-[#a8a29e] text-[11px]">Lembur hanya bisa diajukan untuk hari ini atau besok. Tanggal lampau tidak diperkenankan.</small>
+                    <small class="text-[#a8a29e] text-[11px]">Lembur hanya bisa diajukan untuk hari ini atau besok. Tanggal lampau tidak diperkenankan. Untuk pengajuan <b>hari ini</b>, hanya pada pukul <b>00.01–17.30</b> atau <b>18.00–23.59</b>.</small>
                     @if (!$bolehHariIni && !empty($canHariIni['message']))
                         <small class="block text-rose-500 text-[11px]">Hari ini: {{ $canHariIni['message'] }}</small>
                     @endif
@@ -179,12 +179,34 @@
 
 @push('myscript')
 <script>
+    // Sumber tunggal perhitungan — dipakai oleh getter Alpine DAN handler submit,
+    // supaya isi dialog konfirmasi selalu identik dengan kotak "Rencana Jam Selesai".
+    var rencanaByTgl = @json($rencanaByTgl);
+
+    function hitungJamSelesai(jamMulai, durasi) {
+        if (!durasi || !jamMulai) return '-';
+        if (durasi === 'prorate') return 'Menyesuaikan';
+        const [h, m] = jamMulai.split(':').map(Number);
+        const totalMenit = h * 60 + m + (parseFloat(durasi) * 60);
+        const jam = Math.floor(totalMenit / 60) % 24;
+        const menit = totalMenit % 60;
+        return String(jam).padStart(2, '0') + ':' + String(menit).padStart(2, '0');
+    }
+
+    function hitungInfoProrate(tglLembur, durasi) {
+        if (!durasi) return '';
+        const rencana = rencanaByTgl[tglLembur] || { jumlah: 0, jam: 0, formatted: null };
+        const total = (rencana.jam || 0) + (durasi === 'prorate' ? 5.5 : parseFloat(durasi));
+        if (total <= 5) return '';
+        return ' Total gabungan lembur hari ini ' + total.toFixed(1).replace('.', ',') + ' jam (melebihi 5 jam) — akan dihitung Prorate.';
+    }
+
     function lemburForm() {
         return {
             tglLembur: '{{ $defaultTgl }}',
             durasi: '',
             jamMulai: '',
-            rencanaMap: @json($rencanaByTgl),
+            rencanaMap: rencanaByTgl,
             get isProrate() {
                 return this.durasi === 'prorate';
             },
@@ -197,19 +219,10 @@
                 return ((this.rencanaSekarang.jam || 0) + tambahan).toFixed(1).replace('.', ',');
             },
             get infoProrateHarian() {
-                if (!this.durasi) return '';
-                const total = (this.rencanaSekarang.jam || 0) + (this.isProrate ? 5.5 : parseFloat(this.durasi));
-                if (total <= 5) return '';
-                return ' Total gabungan lembur hari ini ' + total.toFixed(1).replace('.', ',') + ' jam (melebihi 5 jam) — akan dihitung Prorate.';
+                return hitungInfoProrate(this.tglLembur, this.durasi);
             },
             get jamSelesai() {
-                if (!this.durasi || !this.jamMulai) return '-';
-                if (this.isProrate) return 'Menyesuaikan';
-                const [h, m] = this.jamMulai.split(':').map(Number);
-                const totalMenit = h * 60 + m + (parseFloat(this.durasi) * 60);
-                const jam = Math.floor(totalMenit / 60) % 24;
-                const menit = totalMenit % 60;
-                return String(jam).padStart(2, '0') + ':' + String(menit).padStart(2, '0');
+                return hitungJamSelesai(this.jamMulai, this.durasi);
             },
             get infoText() {
                 if (!this.durasi || !this.jamMulai) return '';
@@ -265,19 +278,12 @@
             }
 
             var durasiLabel = durasi === 'prorate' ? 'Prorate' : durasi.replace('.', ',');
-            var alpineEl = document.querySelector('[x-data]');
-            var jamSelesai = (typeof Alpine !== 'undefined' && Alpine.$data)
-                ? Alpine.$data(alpineEl).jamSelesai
-                : alpineEl._x_dataStack?.[0]?.jamSelesai ?? '-';
+            // Hitung langsung via fungsi bersama (tanpa lookup Alpine) supaya
+            // dialog konfirmasi selalu sama dengan kotak "Rencana Jam Selesai".
+            var jamSelesai = hitungJamSelesai(jamMulai, durasi) || '-';
             var durasiText = durasi === 'prorate' ? 'Prorate' : durasiLabel + ' jam';
 
-            var prorateNote = '';
-            if (typeof Alpine !== 'undefined' && Alpine.$data) {
-                var alpineData = Alpine.$data(alpineEl);
-                prorateNote = alpineData ? alpineData.infoProrateHarian : '';
-            } else if (alpineEl._x_dataStack && alpineEl._x_dataStack[0]) {
-                prorateNote = alpineEl._x_dataStack[0].infoProrateHarian || '';
-            }
+            var prorateNote = hitungInfoProrate(tglLembur, durasi);
 
             Swal.fire({
                 title: 'Kirim Pengajuan Lembur?',

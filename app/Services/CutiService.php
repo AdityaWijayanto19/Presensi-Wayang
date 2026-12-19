@@ -233,7 +233,7 @@ class CutiService
 
             return [
                 'success' => true,
-                'message' => 'File cuti berhasil diupload dan pengajuan sedang menunggu persetujuan superadmin.',
+                'message' => 'File cuti berhasil diupload dan pengajuan sedang menunggu Persetujuan Pengajuan HR.',
             ];
         } catch (\Exception $e) {
             DB::rollBack();
@@ -269,6 +269,17 @@ class CutiService
 
         DB::beginTransaction();
         try {
+            // Kunci baris cuti & ulangi guard di dalam transaksi — anti double-approve
+            // (dua admin menekan tombol bersamaan tidak lagi double-notifikasi).
+            $cuti = Cuti::where('id', $id)->lockForUpdate()->first();
+            if (! $cuti
+                || $cuti->status !== CutiStatus::PendingAdmin
+                || $cuti->admin_status !== 'pending') {
+                DB::rollBack();
+
+                return ['success' => false, 'message' => 'Pengajuan cuti ini sudah diproses'];
+            }
+
             $karyawanLocked = Karyawan::where('nik', $cuti->nik)->lockForUpdate()->first();
             if (! $karyawanLocked) {
                 DB::rollBack();
@@ -327,10 +338,24 @@ class CutiService
 
         DB::beginTransaction();
         try {
+            // Kunci baris cuti & ulangi guard di dalam transaksi — anti double-proses.
+            $cuti = Cuti::where('id', $id)->lockForUpdate()->first();
+            if (! $cuti
+                || $cuti->status !== CutiStatus::PendingAdmin
+                || $cuti->admin_status !== 'pending') {
+                DB::rollBack();
+
+                return ['success' => false, 'message' => 'Pengajuan cuti ini sudah diproses'];
+            }
+
             $cuti->update([
                 'status' => CutiStatus::Rejected,
                 'admin_status' => 'rejected',
                 'rejected_reason' => $rejectedReason,
+                // Bersihkan jejak approval bila pernah disetujui sebelumnya
+                // (mencegah baris "ditolak" yang masih membawa approved_at/approved_by).
+                'approved_at' => null,
+                'approved_by' => null,
             ]);
 
             DB::commit();

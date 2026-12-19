@@ -208,7 +208,8 @@
     <script>
         (function() {
             function pollAdminBadge() {
-                fetch('/api/realtime/admin', {
+                var adaChipState = document.querySelector('[data-state-key]') ? '?state_counts=1' : '';
+                fetch('/api/realtime/admin' + adaChipState, {
                         credentials: 'same-origin'
                     })
                     .then(function(r) {
@@ -244,6 +245,19 @@
                             } else {
                                 badgeIzin.style.display = 'none';
                             }
+                        }
+
+                        // Update angka chip "state approval" (jika halaman memilikinya)
+                        if (data.state_counts) {
+                            document.querySelectorAll('[data-state-key]').forEach(function(chip) {
+                                var key = chip.getAttribute('data-state-key');
+                                if (Object.prototype.hasOwnProperty.call(data.state_counts, key)) {
+                                    var countEl = chip.querySelector('[data-state-count]');
+                                    if (countEl) {
+                                        countEl.textContent = data.state_counts[key];
+                                    }
+                                }
+                            });
                         }
                     }).catch(function() {});
             }

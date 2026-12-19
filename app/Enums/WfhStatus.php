@@ -13,10 +13,24 @@ enum WfhStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::PendingAtasan => 'Menunggu Persetujuan',
-            self::PendingAdmin => 'Menunggu Persetujuan HR',
+            self::PendingAtasan => 'Persetujuan Pengajuan Atasan',
+            self::PendingAdmin => 'Persetujuan Pengajuan HR',
             self::Approved => 'Disetujui',
             self::Rejected => 'Ditolak',
+            self::Unpaid => 'Unpaid',
+        };
+    }
+
+    /**
+     * Label untuk konteks status LAPORAN (bukan pengajuan).
+     */
+    public function laporanLabel(): string
+    {
+        return match ($this) {
+            self::PendingAtasan => 'Persetujuan Laporan Atasan',
+            self::PendingAdmin => 'Persetujuan Laporan HR',
+            self::Approved => 'Laporan Disetujui',
+            self::Rejected => 'Laporan Ditolak',
             self::Unpaid => 'Unpaid',
         };
     }
@@ -25,10 +39,10 @@ enum WfhStatus: string
     {
         return match ($this) {
             self::PendingAtasan => 'bg-amber-100 text-amber-700 border-amber-200',
-            self::PendingAdmin => 'bg-amber-100 text-amber-700 border-amber-200',
+            self::PendingAdmin => 'bg-blue-100 text-blue-700 border-blue-200',
             self::Approved => 'bg-emerald-100 text-emerald-700 border-emerald-200',
             self::Rejected => 'bg-rose-100 text-rose-700 border-rose-200',
-            self::Unpaid => 'bg-gray-100 text-gray-700 border-gray-200',
+            self::Unpaid => 'bg-slate-100 text-slate-600 border-slate-200',
         };
     }
 }

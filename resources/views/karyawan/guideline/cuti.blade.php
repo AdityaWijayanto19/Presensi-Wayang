@@ -130,7 +130,7 @@
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Status</td>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Pending atasan / HR / approved</td>
-                                    <td class="text-[12.5px] font-semibold text-emerald-700 py-2.5">Draft → Menunggu → Disetujui / Ditolak</td>
+                                    <td class="text-[12.5px] font-semibold text-emerald-700 py-2.5">Draft → Persetujuan Pengajuan HR → Disetujui / Ditolak</td>
                                 </tr>
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Kuota berkurang</td>
@@ -262,8 +262,8 @@
                         <li>Upload <b>foto/scan surat cuti yang sudah ditandatangani</b> —
                             JPG/JPEG/PNG/PDF, maks. 4&nbsp;MB.</li>
                         <li>Tekan <b>Upload &amp; Ajukan</b> → status berubah menjadi
-                            <b>Menunggu Persetujuan</b>.</li>
-                        <li>Tunggu superadmin menyetujui / menolak. Notifikasi dikirim jika ada keputusan.</li>
+                            <b>Persetujuan Pengajuan HR</b>.</li>
+                        <li>Tunggu HR menyetujui / menolak. Notifikasi dikirim jika ada keputusan.</li>
                     </ol>
 
                     <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mt-3 flex gap-2.5">
@@ -299,8 +299,8 @@
                                     <td class="text-[12.5px] font-semibold text-[#1c1917] py-2.5">Edit data, Upload File, Hapus, Download PDF</td>
                                 </tr>
                                 <tr>
-                                    <td class="py-2.5 pr-3"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 border border-amber-200">Menunggu Persetujuan</span></td>
-                                    <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">File sudah diupload, menunggu keputusan superadmin</td>
+                                    <td class="py-2.5 pr-3"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-700 border border-blue-200">Persetujuan Pengajuan HR</span></td>
+                                    <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">File sudah diupload, menunggu keputusan HR</td>
                                     <td class="text-[12.5px] font-semibold text-[#1c1917] py-2.5">Lihat status &amp; file saja</td>
                                 </tr>
                                 <tr>

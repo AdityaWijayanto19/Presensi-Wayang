@@ -8,6 +8,26 @@
     <x-admin.card>
         <div class="p-3">
 
+            {{-- Ringkasan 4 State Approval (klik untuk filter) --}}
+            @php
+                $stateChips = [
+                    ['key' => 'status', 'value' => 'pending_atasan', 'state_key' => 'wfh-pengajuan_atasan', 'label' => 'Persetujuan Pengajuan Atasan', 'count' => $pendingPengajuanAtasan ?? 0, 'cls' => 'bg-amber-100 text-amber-700 border-amber-200'],
+                    ['key' => 'status', 'value' => 'pending_admin', 'state_key' => 'wfh-pengajuan_hr', 'label' => 'Persetujuan Pengajuan HR', 'count' => $pendingPengajuanHr ?? 0, 'cls' => 'bg-blue-100 text-blue-700 border-blue-200'],
+                    ['key' => 'laporan_status', 'value' => 'pending_atasan', 'state_key' => 'wfh-laporan_atasan', 'label' => 'Persetujuan Laporan Atasan', 'count' => $pendingLaporanAtasan ?? 0, 'cls' => 'bg-amber-100 text-amber-700 border-amber-200'],
+                    ['key' => 'laporan_status', 'value' => 'pending_admin', 'state_key' => 'wfh-laporan_hr', 'label' => 'Persetujuan Laporan HR', 'count' => $pendingLaporanHr ?? 0, 'cls' => 'bg-blue-100 text-blue-700 border-blue-200'],
+                ];
+            @endphp
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                @foreach ($stateChips as $chip)
+                    <a href="{{ request()->fullUrlWithQuery([$chip['key'] => $chip['value']]) }}"
+                        data-state-key="{{ $chip['state_key'] }}"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold no-underline transition-opacity hover:opacity-80 {{ $chip['cls'] }} {{ request($chip['key']) == $chip['value'] ? 'ring-2 ring-slate-300' : '' }}">
+                        {{ $chip['label'] }}
+                        <span class="tabular-nums" data-state-count>{{ $chip['count'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+
             {{-- Filter --}}
             <form action="/panel/wfh" method="GET">
                 <x-admin.input type="text" name="tanggal" id="tanggal" placeholder="Cari Tanggal WFH"
@@ -29,9 +49,9 @@
                     <div class="col-span-12 sm:col-span-2">
                         <x-admin.select name="status" placeholder="Semua Status">
                             <option value="pending_atasan"
-                                {{ Request('status') == 'pending_atasan' ? 'selected' : '' }}>Menunggu Atasan</option>
+                                {{ Request('status') == 'pending_atasan' ? 'selected' : '' }}>Persetujuan Pengajuan Atasan</option>
                             <option value="pending_admin" {{ Request('status') == 'pending_admin' ? 'selected' : '' }}>
-                                Menunggu HR</option>
+                                Persetujuan Pengajuan HR</option>
                             <option value="approved" {{ Request('status') == 'approved' ? 'selected' : '' }}>Disetujui
                             </option>
                             <option value="rejected" {{ Request('status') == 'rejected' ? 'selected' : '' }}>Ditolak
@@ -39,7 +59,15 @@
                             <option value="unpaid" {{ Request('status') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
                         </x-admin.select>
                     </div>
-                    <div class="col-span-12 sm:col-span-5">
+                    <div class="col-span-12 sm:col-span-2">
+                        <x-admin.select name="laporan_status" placeholder="Semua Status Laporan">
+                            <option value="pending_atasan" {{ Request('laporan_status') == 'pending_atasan' ? 'selected' : '' }}>Persetujuan Laporan Atasan</option>
+                            <option value="pending_admin" {{ Request('laporan_status') == 'pending_admin' ? 'selected' : '' }}>Persetujuan Laporan HR</option>
+                            <option value="approved" {{ Request('laporan_status') == 'approved' ? 'selected' : '' }}>Laporan Disetujui</option>
+                            <option value="rejected" {{ Request('laporan_status') == 'rejected' ? 'selected' : '' }}>Laporan Ditolak</option>
+                        </x-admin.select>
+                    </div>
+                    <div class="col-span-12 sm:col-span-3">
                         <x-admin.button variant="primary" icon="search" type="submit" block>Cari Data</x-admin.button>
                     </div>
                 </div>
@@ -81,15 +109,28 @@
         <input type="hidden" name="wfh_id" id="edit_wfh_id">
 
         <div class="mb-2">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Status WFH <span class="text-red-500">*</span></label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Status Pengajuan <span class="text-red-500">*</span></label>
             <select name="status" id="edit_status"
                 class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-colors">
-                <option value="pending_atasan">Menunggu Atasan</option>
-                <option value="pending_admin">Menunggu HR</option>
-                <option value="approved">Disetujui</option>
-                <option value="rejected">Ditolak</option>
-                <option value="unpaid">Unpaid</option>
+                <option value="pending_atasan">Persetujuan Pengajuan Atasan</option>
+                <option value="pending_admin">Persetujuan Pengajuan HR</option>
+                <option value="approved">Pengajuan Disetujui</option>
+                <option value="rejected">Pengajuan Ditolak</option>
             </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Status Laporan</label>
+            <select name="laporan_status" id="edit_laporan_status"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-colors">
+                <option value="">— (Belum Ada Laporan)</option>
+                <option value="pending_atasan">Persetujuan Laporan Atasan</option>
+                <option value="pending_admin">Persetujuan Laporan HR</option>
+                <option value="approved">Laporan Disetujui</option>
+                <option value="rejected">Laporan Ditolak</option>
+                <option value="unpaid">Unpaid (Laporan Tidak Dikirim)</option>
+            </select>
+            <small class="block mt-1 text-[10px] text-slate-400">Unpaid = hasil pasca-pengajuan; memilihnya otomatis menempatkan Status Pengajuan pada "Pengajuan Disetujui".</small>
         </div>
 
         <x-admin.input type="date" name="tgl_wfh" id="edit_tgl_wfh"
@@ -242,11 +283,13 @@
             if (tanggalInput) tanggalInput.addEventListener('change', function() {
                 this.closest('form').submit();
             });
-            var unitSelect = document.querySelector('select[name="unit"]');
+            var unitSelect = document.querySelector('form[action="/panel/wfh"] select[name="unit"]');
             if (unitSelect) unitSelect.addEventListener('change', function() {
                 this.closest('form').submit();
             });
-            var statusSelect = document.querySelector('select[name="status"]');
+            // Dibatasi ke form filter saja — jangan sampai menempel ke select
+            // native di modal edit (yang dulu bikin form edit ke-submit sendiri).
+            var statusSelect = document.querySelector('form[action="/panel/wfh"] select[name="status"]');
             if (statusSelect) statusSelect.addEventListener('change', function() {
                 this.closest('form').submit();
             });
@@ -263,6 +306,20 @@
             });
         } catch (e) { console.warn('Preview handler error:', e); }
 
+        // Dropdown "Status Laporan": Unpaid hanya berlaku untuk pengajuan yang
+        // sudah disetujui — Status Pengajuan otomatis di-set.
+        try {
+            var editLaporanSelectWfh = document.getElementById('edit_laporan_status');
+            if (editLaporanSelectWfh) {
+                editLaporanSelectWfh.addEventListener('change', function () {
+                    if (this.value === 'unpaid') {
+                        var statusEl = document.getElementById('edit_status');
+                        if (statusEl) statusEl.value = 'approved';
+                    }
+                });
+            }
+        } catch (e) { console.warn('Laporan select handler error:', e); }
+
         // Edit WFH Modal
         try {
             document.addEventListener('click', function(e) {
@@ -273,12 +330,25 @@
                     var deskripsi = btnEdit.dataset.deskripsi;
                     var keterangan = btnEdit.dataset.keterangan || '';
                     var status = btnEdit.dataset.status || 'pending_atasan';
+                    var laporanStatus = btnEdit.dataset.laporanStatusKey || '';
+
+                    // Nilai khusus (unpaid) hidup di kolom `status`, tapi tampil di
+                    // dropdown "Status Laporan".
+                    var statusTampil = status;
+                    if (status === 'unpaid') {
+                        laporanStatus = status;
+                        statusTampil = 'approved'; // prasyarat status pasca-pengajuan
+                    }
 
                     document.getElementById('edit_wfh_id').value = id;
                     document.getElementById('edit_tgl_wfh').value = tgl;
                     document.getElementById('edit_deskripsi').value = deskripsi;
                     document.getElementById('edit_keterangan').value = keterangan;
-                    document.getElementById('edit_status').value = status;
+                    document.getElementById('edit_status').value = statusTampil;
+                    var laporanSelect = document.getElementById('edit_laporan_status');
+                    if (laporanSelect) {
+                        laporanSelect.value = laporanStatus;
+                    }
                     document.getElementById('formEditWfh').action = '/presensi/wfh/' + id + '/update';
                     window.dispatchEvent(new CustomEvent('open-modal-modal-editwfh'));
                 }
@@ -309,10 +379,10 @@
                 var statusKey = s('statusKey');
                 var statusLabel = s('status');
                 var statusColors = {
-                    'pending_atasan': 'bg-amber-50 text-amber-700 border border-amber-200',
-                    'pending_admin': 'bg-blue-50 text-blue-700 border border-blue-200',
-                    'approved': 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-                    'rejected': 'bg-rose-50 text-rose-700 border border-rose-200',
+                    'pending_atasan': 'bg-amber-100 text-amber-700 border border-amber-200',
+                    'pending_admin': 'bg-blue-100 text-blue-700 border border-blue-200',
+                    'approved': 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+                    'rejected': 'bg-rose-100 text-rose-700 border border-rose-200',
                     'unpaid': 'bg-slate-100 text-slate-600 border border-slate-200',
                 };
                 document.getElementById('dt-status').innerHTML = '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold ' + (statusColors[statusKey] || 'bg-slate-100 text-slate-600 border border-slate-200') + '">' + statusLabel + '</span>';
@@ -477,6 +547,7 @@
                     if (params.get('unit')) filters.unit = params.get('unit');
                     if (params.get('tanggal')) filters.tanggal = params.get('tanggal');
                     if (params.get('status')) filters.status = params.get('status');
+                    if (params.get('laporan_status')) filters.laporan_status = params.get('laporan_status');
                     if (params.get('page')) filters.page = params.get('page');
                     return filters;
                 }

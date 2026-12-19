@@ -632,7 +632,7 @@
             }, true);
             // Laporan text preview (no file, only deskripsi)
             document.addEventListener('click', function(e) {
-                const btn = e.target.closest('.js-preview-laporan');
+                const btn = e.target.closest('.js-preview-laporan, .js-preview-laporan-lembur');
                 if (btn) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -647,9 +647,13 @@
                     document.body.style.overflow = 'hidden';
                     const safe = deskripsi.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                         .replace(/\n/g, '<br>');
+                    // Escape label & tgl juga - keduanya dimasukkan ke innerHTML.
+                    const escHtml = (v) => String(v || '')
+                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                     body.innerHTML = '<div class="p-5">' +
                         '<div class="flex items-center gap-2 mb-3"><div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700"><i data-lucide="clipboard" style="width:18px;height:18px;"></i></div><div><div class="text-[13px] font-bold text-[#1c1917]">' +
-                        label + '</div><div class="text-[11px] text-[#78716c]">' + tgl + '</div></div></div>' +
+                        escHtml(label) + '</div><div class="text-[11px] text-[#78716c]">' + escHtml(tgl) + '</div></div></div>' +
                         '<div class="bg-[#fdf8f4] border border-[#f0ece8] rounded-xl p-4 text-[13px] leading-relaxed text-[#1c1917] whitespace-pre-wrap" style="max-height:50vh; overflow:auto;">' +
                         safe + '</div>' +
                         '</div>';

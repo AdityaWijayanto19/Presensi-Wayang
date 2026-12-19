@@ -33,11 +33,14 @@ class Presensi extends Model
         'ip_out',
         'terlambat',
         'flag_manipulasi',
+        'input_manual',
+        'input_manual_by',
     ];
 
     protected $casts = [
         'tgl_presensi' => 'date',
         'terlambat' => 'integer',
+        'input_manual' => 'boolean',
         'lokasi_in_akurasi' => 'float',
         'lokasi_in_jarak' => 'integer',
         'gps_fix_in' => 'integer',

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class RealtimeController extends Controller
 {
-    public function admin()
+    public function admin(Request $request)
     {
         $pendingWfh = Wfh::where('status', 'pending_admin')->count();
         $pendingLaporan = Wfh::where('laporan_status', 'pending_admin')->count();
@@ -20,14 +20,34 @@ class RealtimeController extends Controller
         $pendingLaporanLembur = \App\Models\Lembur::where('laporan_status', 'pending_admin')->count();
         $pendingIzin = \App\Models\Izin::where('status', 'pending_admin')->count();
 
-        return response()->json([
+        $payload = [
             'pending_wfh' => $pendingWfh,
             'pending_laporan' => $pendingLaporan,
             'pending_lembur' => $pendingLembur,
             'pending_laporan_lembur' => $pendingLaporanLembur,
             'pending_izin' => $pendingIzin,
             'total_pending' => $pendingWfh + $pendingLaporan + $pendingLembur + $pendingLaporanLembur + $pendingIzin,
-        ]);
+        ];
+
+        // Angka chip "state approval" di halaman panel — hanya dihitung saat diminta
+        // (polling layout mengirim ?state_counts=1 hanya ketika halaman punya chip).
+        if ($request->filled('state_counts')) {
+            $payload['state_counts'] = [
+                'wfh-pengajuan_atasan' => Wfh::where('status', 'pending_atasan')->count(),
+                'wfh-pengajuan_hr' => $pendingWfh,
+                'wfh-laporan_atasan' => Wfh::where('laporan_status', 'pending_atasan')->count(),
+                'wfh-laporan_hr' => $pendingLaporan,
+                'lembur-pengajuan_atasan' => \App\Models\Lembur::where('status', 'pending_atasan')->count(),
+                'lembur-pengajuan_hr' => $pendingLembur,
+                'lembur-laporan_atasan' => \App\Models\Lembur::where('laporan_status', 'pending_atasan')->count(),
+                'lembur-laporan_hr' => $pendingLaporanLembur,
+                'izin-pengajuan_atasan' => \App\Models\Izin::where('status', 'pending_atasan')->count(),
+                'izin-pengajuan_hr' => $pendingIzin,
+                'cuti-pengajuan_hr' => \App\Models\Cuti::where('status', \App\Enums\CutiStatus::PendingAdmin->value)->count(),
+            ];
+        }
+
+        return response()->json($payload);
     }
 
     public function adminWfhCheck(Request $request)
@@ -70,6 +90,9 @@ class RealtimeController extends Controller
         if (!empty($request->status)) {
             $query->where('status', $request->status);
         }
+        if (!empty($request->laporan_status)) {
+            $query->where('laporan_status', $request->laporan_status);
+        }
 
         $datawfh = $query->orderBy('tgl_wfh', 'desc')->paginate(10)->withQueryString();
         $html = view('admin.wfh._rows', compact('datawfh'))->render();
@@ -86,7 +109,7 @@ class RealtimeController extends Controller
     {
         $lastId = is_numeric($request->last_id) ? (int) $request->last_id : 0;
         $lastCheck = $request->last_check
-            ? \Carbon\Carbon::parse($request->last_check)->subSecond()
+            ? \Carbon\Carbon::parse($request->last_check)->tz('Asia/Jakarta')->subSecond()
             : now('Asia/Jakarta')->subSeconds(10);
 
         $stats = \App\Models\Lembur::selectRaw('
@@ -121,6 +144,9 @@ class RealtimeController extends Controller
         }
         if (!empty($request->status)) {
             $query->where('status', $request->status);
+        }
+        if (!empty($request->laporan_status)) {
+            $query->where('laporan_status', $request->laporan_status);
         }
 
         $datalembur = $query->orderBy('tgl_lembur', 'desc')->paginate(10)->withQueryString();

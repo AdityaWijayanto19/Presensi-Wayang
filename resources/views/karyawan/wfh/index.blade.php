@@ -58,8 +58,8 @@
                     // Status dari DB (WfhStatus enum) — bukan statis
                     $status = $d->status instanceof \App\Enums\WfhStatus ? $d->status->value : ($d->status ?? 'approved');
                     $statusLabel = match($status){
-                        'pending_atasan' => 'Menunggu Atasan',
-                        'pending_admin' => 'Menunggu HR',
+                        'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+                        'pending_admin' => 'Persetujuan Pengajuan HR',
                         'approved' => 'Disetujui',
                         'rejected' => 'Ditolak',
                         'unpaid' => 'Unpaid',
@@ -67,11 +67,11 @@
                     };
                     $badgeClass = match($status){
                         'pending_atasan' => 'bg-amber-100 text-amber-700 border-amber-200',
-                        'pending_admin' => 'bg-sky-100 text-sky-700 border-sky-200',
+                        'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
                         'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
                         'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
-                        'unpaid' => 'bg-gray-100 text-gray-700 border-gray-200',
-                        default => 'bg-gray-100 text-gray-700 border-gray-200'
+                        'unpaid' => 'bg-slate-100 text-slate-600 border-slate-200',
+                        default => 'bg-slate-100 text-slate-600 border-slate-200'
                     };
                     $pdfUrl = !empty($d->pdf_form_path) ? \Illuminate\Support\Facades\Storage::url($d->pdf_form_path) : "#";
                     $pdfName = !empty($d->pdf_form_path) ? basename($d->pdf_form_path) : '';

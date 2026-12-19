@@ -140,7 +140,7 @@
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $totalPending > 0 ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
                 <span class="text-[13px] font-medium text-slate-700">
-                    {{ $totalPending > 0 ? 'Menunggu Persetujuan' : 'Semua Antrean Beres' }}
+                    {{ $totalPending > 0 ? 'Antrean Persetujuan HR' : 'Semua Antrean Beres' }}
                 </span>
                 <span class="text-[12px] text-slate-400 hidden sm:inline">
                     {{ $totalPending > 0 ? '· Proses agar tidak tertunda' : '· Tidak ada pengajuan menunggu HR' }}
@@ -152,31 +152,37 @@
                     @if ($pendingIzinAdmin > 0)
                         <a href="/panel/izin" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 no-underline">
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                            Izin <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingIzinAdmin }}</span>
+                            Persetujuan Pengajuan Izin <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingIzinAdmin }}</span>
                         </a>
                     @endif
                     @if ($pendingWfhAdmin > 0)
                         <a href="/panel/wfh" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 no-underline">
                             <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                            WFH <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingWfhAdmin }}</span>
+                            Persetujuan Pengajuan WFH <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingWfhAdmin }}</span>
                         </a>
                     @endif
                     @if ($pendingLaporanAdmin > 0)
                         <a href="/panel/wfh" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 no-underline">
                             <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                            Laporan WFH <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingLaporanAdmin }}</span>
+                            Persetujuan Laporan WFH <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingLaporanAdmin }}</span>
                         </a>
                     @endif
                     @if ($pendingLemburAdmin > 0)
                         <a href="/panel/lembur" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 no-underline">
                             <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
-                            Lembur <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingLemburAdmin }}</span>
+                            Persetujuan Pengajuan Lembur <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingLemburAdmin }}</span>
                         </a>
                     @endif
                     @if ($pendingLaporanLemburAdmin > 0)
                         <a href="/panel/lembur" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 no-underline">
                             <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
-                            Laporan Lembur <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingLaporanLemburAdmin }}</span>
+                            Persetujuan Laporan Lembur <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingLaporanLemburAdmin }}</span>
+                        </a>
+                    @endif
+                    @if ($pendingCutiAdmin > 0)
+                        <a href="/panel/cuti" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 no-underline">
+                            <span class="w-1.5 h-1.5 rounded-full bg-violet-500"></span>
+                            Persetujuan Pengajuan Cuti <span class="font-semibold text-slate-900 tabular-nums">{{ $pendingCutiAdmin }}</span>
                         </a>
                     @endif
                     <span

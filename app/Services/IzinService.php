@@ -281,7 +281,7 @@ class IzinService
         try {
             if ($pengaju) {
                 $pengaju->notify(new \App\Notifications\IzinApprovedByAtasan($izin, $karyawan));
-                $this->push->send($izin->nik, 'Izin Disetujui', 'Izin ' . $this->tglIzin($izin) . ' disetujui, menunggu persetujuan selanjutnya', null, 'izin-approved-atasan-' . $izin->id);
+                $this->push->send($izin->nik, 'Izin Disetujui', 'Izin ' . $this->tglIzin($izin) . ' disetujui, menunggu Persetujuan Pengajuan HR', null, 'izin-approved-atasan-' . $izin->id);
             }
         } catch (\Exception $e) {
             Log::warning('Izin atasan approval notification failed: ' . $e->getMessage());
@@ -355,7 +355,7 @@ class IzinService
                 $pengaju->notify(new \App\Notifications\IzinApproved($izin));
                 $pesan = 'Izin ' . $this->tglIzin($izin) . ' disetujui!';
                 $url = null;
-                if ($izin->jenis_izin === JenisIzin::PulangCepat->value || $izin->jenis_izin === 'pulang_cepat') {
+                if ($izin->jenis_izin === JenisIzin::PulangCepat) {
                     $pesan .= ' Anda dapat melakukan presensi pulang kapan saja.';
                 }
                 $this->push->send($izin->nik, 'Izin Disetujui', $pesan, $url, 'izin-approved-admin-' . $izin->id);
@@ -666,7 +666,7 @@ class IzinService
                 $pengaju->notify(new \App\Notifications\IzinApproved($izin));
 
                 $pesan = 'Izin ' . $this->tglIzin($izin) . ' disetujui!';
-                if ($izin->jenis_izin === JenisIzin::PulangCepat->value || $izin->jenis_izin === 'pulang_cepat') {
+                if ($izin->jenis_izin === JenisIzin::PulangCepat) {
                     $pesan .= ' Anda dapat melakukan presensi pulang kapan saja.';
                 }
                 $this->push->send($izin->nik, 'Izin Disetujui', $pesan, null, 'izin-approved-admin-' . $izin->id);

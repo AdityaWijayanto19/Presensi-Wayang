@@ -301,15 +301,15 @@ class LemburService
         $totalMenit = $jam * 60 + $menit;
 
         // Syarat di atas: sudah absen pulang hari ini (kecuali tanpa data presensi hari ini)
-        // 00:01 - 16:50 = window pagi
+        // 00:01 - 17:30 = window pagi
         // 18:00 - 23:59 = window malam
-        // 16:51 - 17:59 = GAP, tidak boleh mengajukan
+        // 17:31 - 17:59 = GAP, tidak boleh mengajukan
         // 00:00 = tidak ada lembur (reset harian)
-        $dalamWindowPagi = ($totalMenit >= 1 && $totalMenit <= 1010);   // 00:01 - 16:50
+        $dalamWindowPagi = ($totalMenit >= 1 && $totalMenit <= 1050);   // 00:01 - 17:30
         $dalamWindowMalam = ($totalMenit >= 1080 && $totalMenit <= 1439); // 18:00 - 23:59
 
         if (!$dalamWindowPagi && !$dalamWindowMalam) {
-            return ['can' => false, 'message' => 'Pengajuan lembur hanya bisa dilakukan pada pukul 00:01-16:50 atau 18:00-23:59.'];
+            return ['can' => false, 'message' => 'Pengajuan lembur hanya bisa dilakukan pada pukul 00:01-17:30 atau 18:00-23:59.'];
         }
 
         return ['can' => true];
@@ -358,6 +358,9 @@ class LemburService
         if (!empty($request->status)) {
             $query->where('status', $request->status);
         }
+        if (!empty($request->laporan_status)) {
+            $query->where('laporan_status', $request->laporan_status);
+        }
 
         $datalembur = $query->orderBy('tgl_lembur', 'desc')->paginate(10)->withQueryString();
         self::attachDailyTotals($datalembur);
@@ -365,7 +368,13 @@ class LemburService
         $pendingLemburAdmin = Lembur::where('status', LemburStatus::PendingAdmin->value)->count();
         $pendingLaporanAdmin = Lembur::where('laporan_status', LemburStatus::PendingAdmin->value)->count();
 
-        return compact('datalembur', 'unitperusahaan', 'pendingLemburAdmin', 'pendingLaporanAdmin');
+        // 4 state approval: pengajuan (atasan/HR) + laporan (atasan/HR)
+        $pendingPengajuanAtasan = Lembur::where('status', LemburStatus::PendingAtasan->value)->count();
+        $pendingPengajuanHr = $pendingLemburAdmin;
+        $pendingLaporanAtasan = Lembur::where('laporan_status', LemburStatus::PendingAtasan->value)->count();
+        $pendingLaporanHr = $pendingLaporanAdmin;
+
+        return compact('datalembur', 'unitperusahaan', 'pendingLemburAdmin', 'pendingLaporanAdmin', 'pendingPengajuanAtasan', 'pendingPengajuanHr', 'pendingLaporanAtasan', 'pendingLaporanHr');
     }
 
     public function storePengajuan(Request $request, Karyawan $karyawan): array
@@ -573,7 +582,7 @@ class LemburService
         try {
             if ($pengaju) {
                 $pengaju->notify(new \App\Notifications\LemburApprovedByAtasan($lembur, $karyawan));
-                $this->push->send($lembur->nik, 'Lembur Disetujui', 'Lembur disetujui, menunggu persetujuan selanjutnya', null, 'lembur-approved-atasan-' . $lembur->id);
+                $this->push->send($lembur->nik, 'Lembur Disetujui', 'Lembur disetujui, menunggu Persetujuan Pengajuan HR', null, 'lembur-approved-atasan-' . $lembur->id);
             }
         } catch (\Exception $e) {
             Log::warning('Lembur atasan approval notification failed: ' . $e->getMessage());
@@ -785,7 +794,20 @@ class LemburService
             $updateData['durasi_jam'] = $jamTebulat;
         }
 
-        $lembur->update($updateData);
+        // Klaim atomis: hanya request pertama yang berhasil mengisi field foto ini.
+        // Double-submit paralel untuk type yang sama tidak lagi saling menimpa
+        // (yang kalah berhenti dan file foto-nya dibersihkan).
+        $claimed = Lembur::where('id', $lembur->id)
+            ->whereNull($fieldFoto)
+            ->update($updateData);
+        if (!$claimed) {
+            try { Storage::disk('public')->delete($path); } catch (\Exception $e) {
+                Log::warning('storeFoto: gagal membersihkan foto yang kalah klaim: ' . $e->getMessage());
+            }
+            self::logTolakan('storeFoto: foto ' . $type . ' sudah terisi saat klaim', $id, $nik);
+            return ['success' => false, 'message' => 'Foto ' . $type . ' lembur sudah ada!'];
+        }
+        $lembur->refresh();
 
         return ['success' => true, 'message' => 'Foto ' . $type . ' lembur berhasil disimpan!', 'type' => $type];
     }
@@ -938,6 +960,18 @@ class LemburService
 
         DB::beginTransaction();
         try {
+            // Kunci baris & ulangi guard di dalam transaksi — anti double-submit:
+            // request paralel yang kalah akan berhenti di sini (sebelum memproses file).
+            $lembur = Lembur::where('id', $id)->where('nik', $nik)->lockForUpdate()->first();
+            if (!$lembur
+                || ($isEdit
+                    ? $lembur->laporan_status !== LemburStatus::Rejected
+                    : $lembur->laporan_status !== null)) {
+                DB::rollBack();
+                self::logTolakan('storeLaporanLembur: bentrok submit ganda / status berubah', $id, $nik);
+                return ['success' => false, 'message' => 'Laporan sudah pernah dikirim. Gunakan Edit Laporan.'];
+            }
+
             $imagePaths = [];
             $oldImages = ($isEdit && !empty($lembur->laporan_images) && is_array($lembur->laporan_images))
                 ? $lembur->laporan_images
@@ -1060,7 +1094,7 @@ class LemburService
         try {
             if ($pengaju) {
                 $pengaju->notify(new \App\Notifications\LaporanLemburApprovedByAtasan($lembur, $karyawan));
-                $this->push->send($lembur->nik, 'Laporan Disetujui Atasan', 'Laporan lembur disetujui atasan, menunggu persetujuan HR', null, 'laporan-lembur-approved-atasan-' . $lembur->id);
+                $this->push->send($lembur->nik, 'Laporan Disetujui Atasan', 'Laporan lembur disetujui atasan, menunggu Persetujuan Laporan HR', null, 'laporan-lembur-approved-atasan-' . $lembur->id);
             }
         } catch (\Exception $e) {
             Log::warning('Laporan lembur atasan approval notification failed: ' . $e->getMessage());

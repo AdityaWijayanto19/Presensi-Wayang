@@ -107,8 +107,8 @@
                         @php
                             $alur = [
                                 ['t' => 'Ajukan WFH', 'd' => 'Isi tanggal, alasan, dan rencana pekerjaan di menu Pengajuan → WFH.', 'c' => 'bg-sky-50 border-sky-200 text-sky-700'],
-                                ['t' => 'Menunggu Atasan', 'd' => 'Atasan langsung menyetujui atau menolak (alasan wajib diisi saat menolak).', 'c' => 'bg-amber-50 border-amber-200 text-amber-700'],
-                                ['t' => 'Menunggu HR', 'd' => 'Setelah atasan setujui, HR memeriksa dan memutuskan akhir.', 'c' => 'bg-amber-50 border-amber-200 text-amber-700'],
+                                ['t' => 'Persetujuan Pengajuan Atasan', 'd' => 'Atasan langsung menyetujui atau menolak (alasan wajib diisi saat menolak).', 'c' => 'bg-amber-50 border-amber-200 text-amber-700'],
+                                ['t' => 'Persetujuan Pengajuan HR', 'd' => 'Setelah atasan setujui, HR memeriksa dan memutuskan akhir.', 'c' => 'bg-blue-50 border-blue-200 text-blue-700'],
                                 ['t' => 'Disetujui / Ditolak', 'd' => 'Jika disetujui → siap dipakai di hari-H. Jika ditolak → bisa ajukan ulang untuk tanggal lain.', 'c' => 'bg-emerald-50 border-emerald-200 text-emerald-700'],
                             ];
                         @endphp
@@ -280,12 +280,12 @@
                     </h2>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div class="border border-amber-200 bg-amber-50 rounded-xl p-3">
-                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5">Menunggu Atasan</span>
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5">Persetujuan Pengajuan Atasan</span>
                             <p class="text-[12px] text-amber-900 mt-1.5 leading-relaxed">Pengajuanmu sedang diperiksa atasan langsung.</p>
                         </div>
-                        <div class="border border-sky-200 bg-sky-50 rounded-xl p-3">
-                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-sky-700 border border-sky-200 rounded-full px-2 py-0.5">Menunggu HR</span>
-                            <p class="text-[12px] text-sky-900 mt-1.5 leading-relaxed">Atasan sudah setujui, tinggal menunggu keputusan HR.</p>
+                        <div class="border border-blue-200 bg-blue-50 rounded-xl p-3">
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-blue-100 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">Persetujuan Pengajuan HR</span>
+                            <p class="text-[12px] text-blue-900 mt-1.5 leading-relaxed">Atasan sudah setujui, tinggal menunggu keputusan HR.</p>
                         </div>
                         <div class="border border-emerald-200 bg-emerald-50 rounded-xl p-3">
                             <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">Disetujui</span>
@@ -296,7 +296,7 @@
                             <p class="text-[12px] text-rose-900 mt-1.5 leading-relaxed">Tidak disetujui. Ada alasan penolakan dan boleh edit lalu submit ulang; boleh ajukan ulang untuk tanggal lain.</p>
                         </div>
                         <div class="border border-stone-200 bg-stone-50 rounded-xl p-3 sm:col-span-2">
-                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Unpaid</span>
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-slate-100 text-slate-600 border border-slate-200 rounded-full px-2 py-0.5">Unpaid</span>
                             <p class="text-[12px] text-stone-700 mt-1.5 leading-relaxed">
                                 WFH disetujui dulu, tapi syaratnya tidak terpenuhi (laporan tidak dikirim / ditolak / belum absen pulang) —
                                 jadi <b>tidak dibayar</b>. Hubungi HR jika merasa ini keliru.
@@ -326,7 +326,7 @@
                             </div>
                             <ul class="space-y-1.5 text-[12.5px] text-emerald-900 leading-relaxed">
                                 <li class="flex gap-1.5"><span>✓</span><span>Ajukan WFH hari ini <b>sebelum</b> jam masuk.</span></li>
-                                <li class="flex gap-1.5"><span>✓</span><span>Hapus pengajuan selama masih <b>Menunggu Atasan</b>.</span></li>
+                                <li class="flex gap-1.5"><span>✓</span><span>Hapus pengajuan selama masih <b>Persetujuan Pengajuan Atasan</b>.</span></li>
                                 <li class="flex gap-1.5"><span>✓</span><span>Perbaiki & kirim ulang laporan setelah <b>ditolak</b>.</span></li>
                                 <li class="flex gap-1.5"><span>✓</span><span>Ajukan ulang untuk tanggal lain setelah ditolak.</span></li>
                             </ul>
@@ -379,7 +379,7 @@
                                 <i data-lucide="chevron-down" class="text-[#a8a29e] shrink-0 group-open:rotate-180 transition-transform" style="width:16px;height:16px;"></i>
                             </summary>
                             <p class="text-[12.5px] text-[#57534e] leading-relaxed mt-2">
-                                Bisa, <b>selama masih Menunggu Atasan</b>. Setelah disetujui atasan atau masuk ke HR,
+                                Bisa, <b>selama masih Persetujuan Pengajuan Atasan</b>. Setelah disetujui atasan atau masuk ke HR,
                                 pengajuan tidak bisa dihapus sendiri — hubungi HR.
                             </p>
                         </details>

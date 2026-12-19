@@ -13,6 +13,8 @@ class WfhStatusChanged extends Notification
         public $wfh,
         public string $oldStatus,
         public string $newStatus,
+        /** Pesan custom; kalau null pakai format baku "status diubah dari X ke Y". */
+        public ?string $customMessage = null,
     ) {}
 
     public function via(object $notifiable): array
@@ -24,8 +26,8 @@ class WfhStatusChanged extends Notification
     {
         $tgl = is_string($this->wfh->tgl_wfh) ? $this->wfh->tgl_wfh : $this->wfh->tgl_wfh->format('Y-m-d');
         $statusLabels = [
-            'pending_atasan' => 'Menunggu Atasan',
-            'pending_admin' => 'Menunggu HR',
+            'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+            'pending_admin' => 'Persetujuan Pengajuan HR',
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
             'unpaid' => 'Unpaid',
@@ -39,7 +41,8 @@ class WfhStatusChanged extends Notification
             'tgl_wfh' => $tgl,
             'old_status' => $this->oldStatus,
             'new_status' => $this->newStatus,
-            'message' => 'WFH tanggal ' . $tgl . ' status diubah dari "' . $oldLabel . '" menjadi "' . $newLabel . '" oleh Admin.',
+            'message' => $this->customMessage
+                ?? ('WFH tanggal ' . $tgl . ' status diubah dari "' . $oldLabel . '" menjadi "' . $newLabel . '" oleh Admin.'),
         ];
     }
 

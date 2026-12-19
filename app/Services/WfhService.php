@@ -115,13 +115,22 @@ class WfhService
         if (!empty($request->status)) {
             $query->where('status', $request->status);
         }
+        if (!empty($request->laporan_status)) {
+            $query->where('laporan_status', $request->laporan_status);
+        }
 
         $datawfh = $query->orderBy('tgl_wfh', 'desc')->paginate(10)->withQueryString();
         $unitperusahaan = Unitperusahaan::orderBy('unit')->get();
         $pendingWfhAdmin = Wfh::where('status', WfhStatus::PendingAdmin->value)->count();
         $pendingLaporanAdmin = Wfh::where('laporan_status', WfhStatus::PendingAdmin->value)->count();
 
-        return compact('datawfh', 'unitperusahaan', 'pendingWfhAdmin', 'pendingLaporanAdmin');
+        // 4 state approval: pengajuan (atasan/HR) + laporan (atasan/HR)
+        $pendingPengajuanAtasan = Wfh::where('status', WfhStatus::PendingAtasan->value)->count();
+        $pendingPengajuanHr = $pendingWfhAdmin;
+        $pendingLaporanAtasan = Wfh::where('laporan_status', WfhStatus::PendingAtasan->value)->count();
+        $pendingLaporanHr = $pendingLaporanAdmin;
+
+        return compact('datawfh', 'unitperusahaan', 'pendingWfhAdmin', 'pendingLaporanAdmin', 'pendingPengajuanAtasan', 'pendingPengajuanHr', 'pendingLaporanAtasan', 'pendingLaporanHr');
     }
 
     public function storeWfh(Request $request, Karyawan $karyawan): array
@@ -313,7 +322,7 @@ class WfhService
         try {
             if ($pengaju) {
                 $pengaju->notify(new \App\Notifications\WfhApprovedByAtasan($wfh, $karyawan));
-                $this->push->send($wfh->nik, 'WFH Disetujui', 'WFH ' . self::tglWfh($wfh) . ' disetujui, menunggu persetujuan selanjutnya', null, 'wfh-approved-atasan-' . $wfh->id);
+                $this->push->send($wfh->nik, 'WFH Disetujui', 'WFH ' . self::tglWfh($wfh) . ' disetujui, menunggu Persetujuan Pengajuan HR', null, 'wfh-approved-atasan-' . $wfh->id);
             }
         } catch (\Exception $e) {
             Log::warning('WFH atasan approval notification failed: ' . $e->getMessage());
@@ -542,6 +551,17 @@ class WfhService
 
         DB::beginTransaction();
         try {
+            // Kunci baris & ulangi guard di dalam transaksi — anti double-submit:
+            // request paralel yang kalah akan berhenti di sini (sebelum memproses file).
+            $wfh = Wfh::where('id', $id)->where('nik', $nik)->lockForUpdate()->first();
+            if (!$wfh
+                || ($isEdit
+                    ? $wfh->laporan_status !== WfhStatus::Rejected
+                    : $wfh->laporan_status !== null)) {
+                DB::rollBack();
+                return ['success' => false, 'message' => 'Laporan sudah pernah dikirim. Gunakan Edit Laporan.'];
+            }
+
             $imagePaths = [];
             $oldImages = ($isEdit && !empty($wfh->laporan_images) && is_array($wfh->laporan_images))
                 ? $wfh->laporan_images
@@ -685,7 +705,7 @@ class WfhService
         try {
             if ($pengaju) {
                 $pengaju->notify(new \App\Notifications\LaporanApprovedByAtasan($wfh, $karyawan));
-                $this->push->send($wfh->nik, 'Laporan Disetujui Atasan', 'Laporan WFH ' . self::tglWfh($wfh) . ' disetujui atasan, menunggu persetujuan HR', null, 'laporan-approved-atasan-' . $wfh->id);
+                $this->push->send($wfh->nik, 'Laporan Disetujui Atasan', 'Laporan WFH ' . self::tglWfh($wfh) . ' disetujui atasan, menunggu Persetujuan Laporan HR', null, 'laporan-approved-atasan-' . $wfh->id);
             }
         } catch (\Exception $e) {
             Log::warning('Laporan atasan approval notification failed: ' . $e->getMessage());

@@ -11,16 +11,16 @@
         $status = $d->status instanceof \App\Enums\LemburStatus ? $d->status->value : ($d->status ?? 'pending_atasan');
         $badgeClass = match ($status) {
             'pending_atasan' => 'bg-amber-100 text-amber-700 border border-amber-200',
-            'pending_admin' => 'bg-amber-100 text-amber-700 border border-amber-200',
-            'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
-            'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
-            'unpaid' => 'bg-gray-100 text-gray-700 border border-gray-200',
+            'pending_admin' => 'bg-blue-100 text-blue-700 border border-blue-200',
+            'approved' => 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+            'rejected' => 'bg-rose-100 text-rose-700 border border-rose-200',
+            'unpaid' => 'bg-slate-100 text-slate-600 border border-slate-200',
             'upload_laporan' => 'bg-sky-100 text-sky-700 border border-sky-200',
             default => 'bg-slate-100 text-slate-600 border border-slate-200',
         };
         $label = match ($status) {
-            'pending_atasan' => 'Menunggu Persetujuan',
-            'pending_admin' => 'Menunggu Persetujuan HR',
+            'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+            'pending_admin' => 'Persetujuan Pengajuan HR',
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
             'unpaid' => 'Unpaid',
@@ -40,14 +40,14 @@
         $lStatus = !empty($d->laporan_status) ? ($d->laporan_status instanceof \App\Enums\LemburStatus ? $d->laporan_status->value : $d->laporan_status) : null;
         $lBadgeClass = match ($lStatus) {
             'pending_atasan' => 'bg-amber-100 text-amber-700 border border-amber-200',
-            'pending_admin' => 'bg-amber-100 text-amber-700 border border-amber-200',
+            'pending_admin' => 'bg-blue-100 text-blue-700 border border-blue-200',
             'approved' => 'bg-emerald-100 text-emerald-700 border border-emerald-200',
             'rejected' => 'bg-rose-100 text-rose-700 border border-rose-200',
-            default => 'bg-slate-50 text-slate-600 border border-slate-200',
+            default => 'bg-slate-100 text-slate-600 border border-slate-200',
         };
         $lLabel = match ($lStatus) {
-            'pending_atasan' => 'Menunggu Persetujuan',
-            'pending_admin' => 'Menunggu Persetujuan HR',
+            'pending_atasan' => 'Persetujuan Laporan Atasan',
+            'pending_admin' => 'Persetujuan Laporan HR',
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
             default => $lStatus ? ('Lainnya') : null,
@@ -203,6 +203,7 @@
                         data-status="{{ $status }}"
                         data-durasi_jam="{{ $d->durasi_jam ?? '' }}"
                         data-keterangan="{{ $d->keterangan ?? '' }}"
+                        data-laporan-status-key="{{ $lStatus ?? '' }}"
                         @click="open = false">
                         <i data-lucide="pencil" style="width:12px;height:12px;"></i> Edit
                     </button>

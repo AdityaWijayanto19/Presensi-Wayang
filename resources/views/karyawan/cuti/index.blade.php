@@ -20,13 +20,13 @@
         $weekdayMap = ['Sunday'=>'Minggu','Monday'=>'Senin','Tuesday'=>'Selasa','Wednesday'=>'Rabu','Thursday'=>'Kamis','Friday'=>'Jumat','Saturday'=>'Sabtu'];
         $statusLabels = [
             'draft' => 'Draft',
-            'pending_admin' => 'Menunggu Persetujuan',
+            'pending_admin' => 'Persetujuan Pengajuan HR',
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
         ];
         $statusBadgeClasses = [
             'draft' => 'bg-slate-100 text-slate-600 border-slate-200',
-            'pending_admin' => 'bg-amber-100 text-amber-700 border-amber-200',
+            'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
             'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
             'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
         ];
@@ -130,7 +130,7 @@
                                 <div class="mt-1 text-[11px] text-rose-500">Alasan: {{ $d->rejected_reason }}</div>
                             @endif
                             @if ($st === 'pending_admin')
-                                <div class="mt-1 text-[11px] text-amber-600">Menunggu persetujuan superadmin.</div>
+                                <div class="mt-1 text-[11px] text-amber-600">Menunggu persetujuan HR.</div>
                             @endif
                             <div class="text-[11px] text-[#a8a29e] mt-1">{{ $st === 'draft' ? 'Dibuat' : 'Diupload' }} {{ $uploaded }}</div>
                         </div>

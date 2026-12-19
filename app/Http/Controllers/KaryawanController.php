@@ -129,8 +129,13 @@ class KaryawanController extends Controller
             );
         }
 
+        // foto_lama hanya dipercaya bila berupa nama file polos DAN cocok dengan
+        // data foto record ini — mencegah penghapusan file milik record lain.
         $fotoLama = $request->foto_lama;
-        $foto = $fotoLama;
+        if ($fotoLama && (! is_string($fotoLama) || basename($fotoLama) !== $fotoLama || $fotoLama !== $karyawan->foto)) {
+            $fotoLama = null;
+        }
+        $foto = $fotoLama ?? ($karyawan->foto ?? null);
 
         DB::beginTransaction();
 

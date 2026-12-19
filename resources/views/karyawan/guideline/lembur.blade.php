@@ -109,8 +109,8 @@
                         @php
                             $alur = [
                                 ['t' => 'Ajukan Lembur', 'd' => 'Pilih tanggal (Hari ini / Besok), durasi, jam mulai, dan keterangan di menu Pengajuan → Lembur.', 'c' => 'bg-violet-50 border-violet-200 text-violet-700'],
-                                ['t' => 'Menunggu Atasan', 'd' => 'Atasan menyetujui atau menolak (alasan wajib diisi saat menolak).', 'c' => 'bg-amber-50 border-amber-200 text-amber-700'],
-                                ['t' => 'Menunggu HR', 'd' => 'Setelah atasan setujui, HR memeriksa dan memutuskan akhir.', 'c' => 'bg-sky-50 border-sky-200 text-sky-700'],
+                                ['t' => 'Persetujuan Pengajuan Atasan', 'd' => 'Atasan menyetujui atau menolak (alasan wajib diisi saat menolak).', 'c' => 'bg-amber-50 border-amber-200 text-amber-700'],
+                                ['t' => 'Persetujuan Pengajuan HR', 'd' => 'Setelah atasan setujui, HR memeriksa dan memutuskan akhir.', 'c' => 'bg-blue-50 border-blue-200 text-blue-700'],
                                 ['t' => 'Disetujui / Ditolak', 'd' => 'Disetujui → lanjut foto & laporan. Ditolak → boleh ajukan ulang tanggal lain.', 'c' => 'bg-emerald-50 border-emerald-200 text-emerald-700'],
                             ];
                         @endphp
@@ -189,7 +189,7 @@
                         <i data-lucide="alarm-clock" class="text-amber-600 shrink-0 mt-0.5" style="width:16px;height:16px;"></i>
                         <div class="text-[12px] leading-relaxed text-amber-900">
                             <b>Penting soal waktu:</b> untuk tanggal <b>hari ini</b>, pengajuan hanya bisa dilakukan
-                            pada pukul <b>00.01–16.50</b> atau <b>18.00–23.59</b>. Di antaranya (16.51–17.59) sistem
+                            pada pukul <b>00.01–17.30</b> atau <b>18.00–23.59</b>. Di antaranya (17.31–17.59) sistem
                             menutup sementara. Tidak ada syarat presensi — kamu bisa mengajukan kapan pun di dalam
                             window tersebut. Untuk tanggal <b>besok</b>, pengajuan bebas kapan saja. Satu tanggal maksimal
                             <b>dua</b> pengajuan lembur (dua sesi), dan jamnya tidak boleh tumpang tindih.
@@ -219,7 +219,7 @@
                                 </tr>
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Window ajukan (pagi)</td>
-                                    <td class="text-[12.5px] font-semibold text-[#1c1917] py-2.5">00.01 – 16.50</td>
+                                    <td class="text-[12.5px] font-semibold text-[#1c1917] py-2.5">00.01 – 17.30</td>
                                 </tr>
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Window ajukan (malam)</td>
@@ -227,7 +227,7 @@
                                 </tr>
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Gap (tidak bisa ajukan)</td>
-                                    <td class="text-[12.5px] font-semibold text-rose-600 py-2.5">16.51 – 17.59</td>
+                                    <td class="text-[12.5px] font-semibold text-rose-600 py-2.5">17.31 – 17.59</td>
                                 </tr>
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Tanggal lembur</td>
@@ -285,7 +285,7 @@
                         <i data-lucide="circle-alert" class="text-rose-600 shrink-0 mt-0.5" style="width:16px;height:16px;"></i>
                         <p class="text-[12px] leading-relaxed text-rose-800">
                             Lembur hanya bisa diajukan untuk <b>hari ini atau besok</b> — tidak bisa untuk tanggal
-                            lampau. Untuk lembur hari ini, lewat window jam (16.51–17.59),
+                            lampau. Untuk lembur hari ini, lewat window jam (17.31–17.59),
                             coba lagi setelah pukul 18.00.
                         </p>
                     </div>
@@ -454,12 +454,12 @@
                     </h2>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div class="border border-amber-200 bg-amber-50 rounded-xl p-3">
-                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5">Menunggu Persetujuan</span>
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5">Persetujuan Pengajuan Atasan</span>
                             <p class="text-[12px] text-amber-900 mt-1.5 leading-relaxed">Pengajuanmu sedang diperiksa atasan langsung.</p>
                         </div>
-                        <div class="border border-sky-200 bg-sky-50 rounded-xl p-3">
-                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-sky-700 border border-sky-200 rounded-full px-2 py-0.5">Menunggu Persetujuan HR</span>
-                            <p class="text-[12px] text-sky-900 mt-1.5 leading-relaxed">Atasan sudah setujui, tinggal menunggu keputusan HR.</p>
+                        <div class="border border-blue-200 bg-blue-50 rounded-xl p-3">
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-blue-100 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">Persetujuan Pengajuan HR</span>
+                            <p class="text-[12px] text-blue-900 mt-1.5 leading-relaxed">Atasan sudah setujui, tinggal menunggu keputusan HR.</p>
                         </div>
                         <div class="border border-emerald-200 bg-emerald-50 rounded-xl p-3">
                             <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">Disetujui</span>
@@ -488,7 +488,7 @@
                         <div class="border border-stone-200 bg-stone-50 rounded-xl p-3 sm:col-span-2">
                             <span class="inline-block text-[10px] font-bold uppercase tracking-wide bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Laporan</span>
                             <p class="text-[12px] text-stone-700 mt-1.5 leading-relaxed">
-                                Laporan punya status sendiri: <b>Menunggu Atasan → Menunggu HR → Disetujui / Ditolak</b>.
+                                Laporan punya status sendiri: <b>Persetujuan Laporan Atasan → Persetujuan Laporan HR → Disetujui / Ditolak</b>.
                                 Jika ditolak, gunakan tombol <b>Edit Laporan</b>.
                             </p>
                         </div>
@@ -517,7 +517,7 @@
                                 <i data-lucide="circle-check" style="width:14px;height:14px;"></i> Boleh
                             </div>
                             <ul class="space-y-1.5 text-[12.5px] text-emerald-900 leading-relaxed">
-                                <li class="flex gap-1.5"><span>✓</span><span>Ajukan lembur <b>hari ini</b> pada window <b>00.01–16.50</b> atau <b>18.00–23.59</b>.</span></li>
+                                <li class="flex gap-1.5"><span>✓</span><span>Ajukan lembur <b>hari ini</b> pada window <b>00.01–17.30</b> atau <b>18.00–23.59</b>.</span></li>
                                 <li class="flex gap-1.5"><span>✓</span><span>Ajukan lembur <b>besok</b> kapan saja.</span></li>
                                 <li class="flex gap-1.5"><span>✓</span><span>Pilih Prorate jika durasi lembur tidak pasti.</span></li>
                                 <li class="flex gap-1.5"><span>✓</span><span>Ajukan lembur ke-2 pada tanggal yang sama (maksimal 2 sesi), selama jamnya tidak tumpang tindih.</span></li>
@@ -533,7 +533,7 @@
                             <ul class="space-y-1.5 text-[12.5px] text-rose-900 leading-relaxed">
                                 <li class="flex gap-1.5"><span>✗</span><span>Lebih dari 2 lembur untuk tanggal yang sama, atau jam tumpang tindih.</span></li>
                                 <li class="flex gap-1.5"><span>✗</span><span>Ajukan untuk tanggal lampau atau lebih dari besok.</span></li>
-                                <li class="flex gap-1.5"><span>✗</span><span>Ajukan di gap 16.51–17.59 atau jam 00.00 (khusus lembur hari ini).</span></li>
+                                <li class="flex gap-1.5"><span>✗</span><span>Ajukan di gap 17.31–17.59 atau jam 00.00 (khusus lembur hari ini).</span></li>
                                 <li class="flex gap-1.5"><span>✗</span><span>Jam mulai di luar jam wajar, atau bentrok dengan sesi lembur sendiri.</span></li>
                                 <li class="flex gap-1.5"><span>✗</span><span>Ambil foto mulai/selesai lebih dari sekali atau di luar tanggal lembur.</span></li>
                                 <li class="flex gap-1.5"><span>✗</span><span>Foto selesai sebelum 60 menit dari foto mulai.</span></li>
@@ -557,8 +557,8 @@
                                 <i data-lucide="chevron-down" class="text-[#a8a29e] shrink-0 group-open:rotate-180 transition-transform" style="width:16px;height:16px;"></i>
                             </summary>
                             <p class="text-[12.5px] text-[#57534e] leading-relaxed mt-2">
-                                Untuk <b>hari ini</b>: pukul <b>00.01–16.50</b> atau <b>18.00–23.59</b>
-                                (di antaranya 16.51–17.59 sistem menutup sementara).
+                                Untuk <b>hari ini</b>: pukul <b>00.01–17.30</b> atau <b>18.00–23.59</b>
+                                (di antaranya 17.31–17.59 sistem menutup sementara).
                                 Untuk <b>besok</b>: kapan saja.
                             </p>
                         </details>
@@ -591,8 +591,8 @@
                                 <i data-lucide="chevron-down" class="text-[#a8a29e] shrink-0 group-open:rotate-180 transition-transform" style="width:16px;height:16px;"></i>
                             </summary>
                             <p class="text-[12.5px] text-[#57534e] leading-relaxed mt-2">
-                                Tiga kemungkinan: (1) lewat window jam — coba <b>00.01–16.50</b> atau <b>18.00–23.59</b>
-                                (gap 16.51–17.59 ditutup), (2) sudah ada lembur untuk tanggal itu, atau
+                                Tiga kemungkinan: (1) lewat window jam — coba <b>00.01–17.30</b> atau <b>18.00–23.59</b>
+                                (gap 17.31–17.59 ditutup), (2) sudah ada lembur untuk tanggal itu, atau
                                 (3) tanggal yang dipilih <b>lewat lampau atau lebih dari besok</b>.
                                 Aturan minimal 8 jam kerja tetap berlaku untuk absen pulang.
                             </p>
@@ -648,7 +648,7 @@
                                 <i data-lucide="chevron-down" class="text-[#a8a29e] shrink-0 group-open:rotate-180 transition-transform" style="width:16px;height:16px;"></i>
                             </summary>
                             <p class="text-[12.5px] text-[#57534e] leading-relaxed mt-2">
-                                Secara sistem, lembur hanya bisa dihapus selama masih <b>Menunggu Persetujuan</b>
+                                Secara sistem, lembur hanya bisa dihapus selama masih <b>Persetujuan Pengajuan Atasan</b>
                                 (sebelum masuk HR). Di aplikasi saat ini tidak ada tombol hapus di daftar —
                                 jika perlu batal, hubungi atasan/HR.
                             </p>

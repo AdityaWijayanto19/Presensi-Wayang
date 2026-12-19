@@ -3,15 +3,15 @@
         $status = $d->status instanceof \App\Enums\CutiStatus ? $d->status->value : ($d->status ?? 'approved');
         $statusLabels = [
             'draft' => 'Draft',
-            'pending_admin' => 'Menunggu Persetujuan',
+            'pending_admin' => 'Persetujuan Pengajuan HR',
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
         ];
         $statusBadgeClasses = [
-            'draft' => 'bg-slate-100 text-slate-600 border-slate-200',
-            'pending_admin' => 'bg-amber-100 text-amber-700 border-amber-200',
-            'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
-            'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
+            'draft' => 'bg-slate-100 text-slate-600 border border-slate-200',
+            'pending_admin' => 'bg-blue-100 text-blue-700 border border-blue-200',
+            'approved' => 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+            'rejected' => 'bg-rose-100 text-rose-700 border border-rose-200',
         ];
         $tanggalList = is_array($d->tanggal_cuti) ? $d->tanggal_cuti : (json_decode($d->tanggal_cuti, true) ?: []);
         $tanggalJson = json_encode(array_values($tanggalList));
@@ -123,7 +123,7 @@
                         data-durasi="{{ $d->durasi_hari }}"
                         data-tanggal="{{ $tanggalJson }}"
                         data-used-dates="{{ $usedDatesJson }}"
-                        data-keterangan="{{ e($keteranganValue) }}"
+                        data-keterangan="{{ $keteranganValue }}"
                         @click="open = false">
                         <i data-lucide="pencil" style="width:12px;height:12px;"></i> Edit
                     </button>

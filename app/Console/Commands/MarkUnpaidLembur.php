@@ -46,16 +46,36 @@ class MarkUnpaidLembur extends Command
             return 0;
         }
 
-        $affected = DB::table('lemburs')
-            ->whereIn('id', $lemburList->pluck('id'))
-            ->whereIn('status', [LemburStatus::Approved->value, LemburStatus::UploadLaporan->value])
-            ->update(['status' => LemburStatus::Unpaid->value]);
+        // Update kondisional per baris (sekalian re-check saat eksekusi):
+        // hanya baris yang MASIH memenuhi syarat yang berubah status, dan hanya
+        // baris yang benar-benar berubah yang dikirimi notifikasi — aman terhadap
+        // race dengan submit/edit karyawan maupun double-run cron.
+        $berhasil = collect();
+        foreach ($lemburList as $lembur) {
+            try {
+                $q = DB::table('lemburs')
+                    ->where('id', $lembur->id)
+                    ->whereIn('status', [LemburStatus::Approved->value, LemburStatus::UploadLaporan->value])
+                    ->where(function ($qq) {
+                        $qq->whereNull('laporan_deskripsi')
+                            ->orWhere('laporan_deskripsi', '')
+                            ->orWhere('laporan_status', LemburStatus::Rejected->value);
+                    });
 
-        Log::info('MarkUnpaidLembur: '.$affected.' lembur ditandai unpaid', ['ids' => $lemburList->pluck('id')->all()]);
+                if ($q->update(['status' => LemburStatus::Unpaid->value]) > 0) {
+                    $berhasil->push($lembur);
+                }
+            } catch (\Throwable $e) {
+                Log::error('MarkUnpaidLembur: gagal menandai lembur id '.$lembur->id.': '.$e->getMessage());
+            }
+        }
+        $affected = $berhasil->count();
+
+        Log::info('MarkUnpaidLembur: '.$affected.' lembur ditandai unpaid', ['ids' => $berhasil->pluck('id')->all()]);
         $this->info("Marked {$affected} lembur records as unpaid.");
 
-        // Kirim notifikasi + web push ke setiap karyawan
-        foreach ($lemburList as $lembur) {
+        // Kirim notifikasi + web push ke setiap karyawan (hanya yang benar-benar berubah)
+        foreach ($berhasil as $lembur) {
             $reason = $this->determineReason($lembur);
             try {
                 $karyawan = Karyawan::where('nik', $lembur->nik)->first();
@@ -75,7 +95,7 @@ class MarkUnpaidLembur extends Command
             }
         }
 
-        $this->info('Notifications sent to '.$lemburList->count().' karyawan.');
+        $this->info('Notifications sent to '.$berhasil->count().' karyawan.');
 
         cache()->forget('pending_lembur_count');
         cache()->forget('pending_lembur_admin_count');

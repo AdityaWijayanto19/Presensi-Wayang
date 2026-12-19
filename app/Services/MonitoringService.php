@@ -20,7 +20,9 @@ class MonitoringService
         $query = Presensi::with([
             'karyawan.unitperusahaan',
         ])
-            ->where('tgl_presensi', $request->tanggal);
+            // whereDate: tahan terhadap perbedaan format 'Y-m-d' vs 'Y-m-d 00:00:00'
+            // (cast date) di SQLite/MySQL.
+            ->whereDate('tgl_presensi', $request->tanggal);
 
         if (! empty($request->nama_karyawan)) {
             $query->whereHas('karyawan', function ($q) use ($request) {

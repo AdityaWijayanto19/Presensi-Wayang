@@ -11,6 +11,18 @@ class UpdatePresensiAdminRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Sama seperti StorePresensiAdminRequest: browser tertentu mengirim
+        // input type=time tanpa detik ("HH:MM") — normalisasi dulu.
+        foreach (['jam_in', 'jam_out'] as $field) {
+            $jam = $this->input($field);
+            if (is_string($jam) && preg_match('/^\d{2}:\d{2}$/', $jam)) {
+                $this->merge([$field => $jam . ':00']);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [

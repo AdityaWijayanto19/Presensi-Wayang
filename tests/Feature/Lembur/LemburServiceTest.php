@@ -206,18 +206,29 @@ class LemburServiceTest extends TestCase
         $this->assertTrue($result['can']);
     }
 
-    public function test_can_submit_ditolak_di_gap_1651_1759(): void
+    public function test_can_submit_ditolak_di_gap_1731_1759(): void
     {
-        $this->setTime('17:30:00');
+        $this->setTime('17:45:00');
         $this->presensiHariIni('16:00:00');
 
         $result = $this->lemburService->canSubmit($this->karyawan);
 
         $this->assertFalse($result['can']);
         $this->assertSame(
-            'Pengajuan lembur hanya bisa dilakukan pada pukul 00:01-16:50 atau 18:00-23:59.',
+            'Pengajuan lembur hanya bisa dilakukan pada pukul 00:01-17:30 atau 18:00-23:59.',
             $result['message']
         );
+    }
+
+    public function test_can_submit_window_pagi_sampai_1730(): void
+    {
+        // Batas terakhir window pagi = 17:30 (menit ke-1050), masih boleh.
+        $this->setTime('17:30:00');
+        $this->presensiHariIni('16:00:00');
+
+        $result = $this->lemburService->canSubmit($this->karyawan);
+
+        $this->assertTrue($result['can']);
     }
 
     public function test_can_submit_ditolak_tepat_pukul_0000(): void

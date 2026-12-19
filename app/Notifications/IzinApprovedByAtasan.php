@@ -28,7 +28,7 @@ class IzinApprovedByAtasan extends Notification
             'tgl_izin' => $this->izin->tgl_izin->format('Y-m-d'),
             'jenis_izin' => $jenisLabel,
             'atasan_nama' => $this->atasan->nama_lengkap ?? '-',
-            'message' => 'Izin tanggal ' . $this->izin->tgl_izin->format('Y-m-d') . ' disetujui oleh ' . ($this->atasan->nama_lengkap ?? 'Atasan') . ', menunggu persetujuan HR',
+            'message' => 'Izin tanggal ' . $this->izin->tgl_izin->format('Y-m-d') . ' disetujui oleh ' . ($this->atasan->nama_lengkap ?? 'Atasan') . ', menunggu Persetujuan Pengajuan HR',
         ];
     }
 

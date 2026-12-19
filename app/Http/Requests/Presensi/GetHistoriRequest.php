@@ -15,7 +15,7 @@ class GetHistoriRequest extends FormRequest
     {
         return [
             'bulan' => 'required|integer|min:1|max:12',
-            'tahun' => 'required|integer|min:2020|max:2030',
+            'tahun' => 'required|integer|min:2020|max:2100',
         ];
     }
 
@@ -29,7 +29,7 @@ class GetHistoriRequest extends FormRequest
             'tahun.required' => 'Tahun wajib dipilih.',
             'tahun.integer' => 'Tahun harus berupa angka.',
             'tahun.min' => 'Tahun minimal 2020.',
-            'tahun.max' => 'Tahun maksimal 2030.',
+            'tahun.max' => 'Tahun maksimal 2100.',
         ];
     }
 }

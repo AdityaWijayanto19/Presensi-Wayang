@@ -9,6 +9,24 @@
 
             <div class="p-3">
 
+                {{-- Ringkasan State Approval (klik untuk filter) --}}
+                @php
+                    $stateChips = [
+                        ['key' => 'status', 'value' => 'pending_atasan', 'state_key' => 'izin-pengajuan_atasan', 'label' => 'Persetujuan Pengajuan Atasan', 'count' => $pendingPengajuanAtasan ?? 0, 'cls' => 'bg-amber-100 text-amber-700 border-amber-200'],
+                        ['key' => 'status', 'value' => 'pending_admin', 'state_key' => 'izin-pengajuan_hr', 'label' => 'Persetujuan Pengajuan HR', 'count' => $pendingPengajuanHr ?? 0, 'cls' => 'bg-blue-100 text-blue-700 border-blue-200'],
+                    ];
+                @endphp
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    @foreach ($stateChips as $chip)
+                        <a href="{{ request()->fullUrlWithQuery([$chip['key'] => $chip['value']]) }}"
+                            data-state-key="{{ $chip['state_key'] }}"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold no-underline transition-opacity hover:opacity-80 {{ $chip['cls'] }} {{ request($chip['key']) == $chip['value'] ? 'ring-2 ring-slate-300' : '' }}">
+                            {{ $chip['label'] }}
+                            <span class="tabular-nums" data-state-count>{{ $chip['count'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+
                 {{-- ================================================== --}}
                 {{-- Filter --}}
                 {{-- ================================================== --}}
@@ -53,8 +71,8 @@
                         </div>
                         <div class="col-span-12 sm:col-span-2">
                             <x-admin.select name="status" placeholder="Semua Status">
-                                <option value="pending_atasan" {{ Request('status') == 'pending_atasan' ? 'selected' : '' }}>Menunggu Atasan</option>
-                                <option value="pending_admin" {{ Request('status') == 'pending_admin' ? 'selected' : '' }}>Menunggu HR</option>
+                                <option value="pending_atasan" {{ Request('status') == 'pending_atasan' ? 'selected' : '' }}>Persetujuan Pengajuan Atasan</option>
+                                <option value="pending_admin" {{ Request('status') == 'pending_admin' ? 'selected' : '' }}>Persetujuan Pengajuan HR</option>
                                 <option value="approved" {{ Request('status') == 'approved' ? 'selected' : '' }}>Disetujui</option>
                                 <option value="rejected" {{ Request('status') == 'rejected' ? 'selected' : '' }}>Ditolak</option>
                             </x-admin.select>
@@ -138,11 +156,11 @@
                 <small class="block mt-1 text-[11px] text-[#a8a29e]">Rentang 08:00 - 12:00.</small>
             </div>
 
-            <x-admin.select name="status" id="edit_status" label="Status <span class='text-red-500'>*</span>" required>
-                <option value="pending_atasan">Menunggu Atasan</option>
-                <option value="pending_admin">Menunggu HR</option>
-                <option value="approved">Disetujui</option>
-                <option value="rejected">Ditolak</option>
+            <x-admin.select name="status" id="edit_status" label="Status Pengajuan <span class='text-red-500'>*</span>" required>
+                <option value="pending_atasan">Persetujuan Pengajuan Atasan</option>
+                <option value="pending_admin">Persetujuan Pengajuan HR</option>
+                <option value="approved">Pengajuan Disetujui</option>
+                <option value="rejected">Pengajuan Ditolak</option>
             </x-admin.select>
 
             <div class="mt-2">
@@ -188,15 +206,17 @@
                 if (tanggalInput) tanggalInput.addEventListener('change', function() {
                     this.closest('form').submit();
                 });
-                var unitSelect = document.querySelector('select[name="unit"]');
+                // Dibatasi ke form filter saja — jangan sampai menempel ke select
+                // native di modal edit.
+                var unitSelect = document.querySelector('form[action="/panel/izin"] select[name="unit"]');
                 if (unitSelect) unitSelect.addEventListener('change', function() {
                     this.closest('form').submit();
                 });
-                var jenisSelect = document.querySelector('select[name="jenis_izin"]');
+                var jenisSelect = document.querySelector('form[action="/panel/izin"] select[name="jenis_izin"]');
                 if (jenisSelect) jenisSelect.addEventListener('change', function() {
                     this.closest('form').submit();
                 });
-                var statusSelect = document.querySelector('select[name="status"]');
+                var statusSelect = document.querySelector('form[action="/panel/izin"] select[name="status"]');
                 if (statusSelect) statusSelect.addEventListener('change', function() {
                     this.closest('form').submit();
                 });
@@ -228,7 +248,17 @@
 
                     document.getElementById('edit_izin_id').value = id;
                     document.getElementById('edit_tgl_izin').value = tgl;
-                    document.getElementById('edit_jenis_izin').value = jenis;
+                    // Set jenis select (Alpine component) — pola sama dengan status
+                    // supaya label dropdown ikut ter-update, bukan hanya hidden input.
+                    var jenisEl = document.getElementById('edit_jenis_izin');
+                    if (jenisEl) {
+                        var jenisRoot = jenisEl.closest('[x-data]');
+                        if (jenisRoot && window.Alpine && Alpine.$data(jenisRoot)) {
+                            Alpine.$data(jenisRoot).value = jenis || '';
+                        } else {
+                            jenisEl.value = jenis || '';
+                        }
+                    }
                     document.getElementById('formEditIzin').setAttribute('action', '/presensi/izin/' + id + '/update');
 
                     // Set status select (Alpine component, bukan native select)

@@ -30,6 +30,7 @@ class UpdateWfhAdminRequest extends FormRequest
             'deskripsi_pekerjaan' => 'required|string|min:5|max:2000',
             'keterangan' => 'nullable|string|max:1000',
             'status' => 'required|string|in:pending_atasan,pending_admin,approved,rejected,unpaid',
+            'laporan_status' => 'nullable|string|in:pending_atasan,pending_admin,approved,rejected,unpaid',
         ];
     }
 

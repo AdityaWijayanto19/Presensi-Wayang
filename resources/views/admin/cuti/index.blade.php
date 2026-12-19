@@ -9,6 +9,23 @@
 
             <div class="p-3">
 
+                {{-- Ringkasan State Approval (klik untuk filter) --}}
+                @php
+                    $stateChips = [
+                        ['key' => 'status', 'value' => 'pending_admin', 'state_key' => 'cuti-pengajuan_hr', 'label' => 'Persetujuan Pengajuan HR', 'count' => $pendingPengajuanHr ?? 0, 'cls' => 'bg-blue-100 text-blue-700 border-blue-200'],
+                    ];
+                @endphp
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    @foreach ($stateChips as $chip)
+                        <a href="{{ request()->fullUrlWithQuery([$chip['key'] => $chip['value']]) }}"
+                            data-state-key="{{ $chip['state_key'] }}"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold no-underline transition-opacity hover:opacity-80 {{ $chip['cls'] }} {{ request($chip['key']) == $chip['value'] ? 'ring-2 ring-slate-300' : '' }}">
+                            {{ $chip['label'] }}
+                            <span class="tabular-nums" data-state-count>{{ $chip['count'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+
                 {{-- ================================================== --}}
                 {{-- Filter --}}
                 {{-- ================================================== --}}
@@ -52,7 +69,7 @@
                         <div class="col-span-12 sm:col-span-2">
                             <x-admin.select name="status" placeholder="Semua Status" :autoSubmit="true">
                                 <option value="draft" {{ Request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
-                                <option value="pending_admin" {{ Request('status') == 'pending_admin' ? 'selected' : '' }}>Menunggu Persetujuan</option>
+                                <option value="pending_admin" {{ Request('status') == 'pending_admin' ? 'selected' : '' }}>Persetujuan Pengajuan HR</option>
                                 <option value="approved" {{ Request('status') == 'approved' ? 'selected' : '' }}>Disetujui</option>
                                 <option value="rejected" {{ Request('status') == 'rejected' ? 'selected' : '' }}>Ditolak</option>
                             </x-admin.select>

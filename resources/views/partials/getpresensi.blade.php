@@ -3,8 +3,11 @@
     @foreach ($presensi as $p)
 
         @php
-            $foto_in = Storage::url('uploads/absensi/' . $p->foto_in);
-            $foto_out = $p->foto_out ? Storage::url('uploads/absensi/' . $p->foto_out) : null;
+            // Foto placeholder '-' (input manual) dianggap tidak ada foto.
+            $adaFotoIn = !empty($p->foto_in) && $p->foto_in !== '-';
+            $foto_in = $adaFotoIn ? Storage::url('uploads/absensi/' . $p->foto_in) : null;
+            $adaFotoOut = !empty($p->foto_out) && $p->foto_out !== '-';
+            $foto_out = $adaFotoOut ? Storage::url('uploads/absensi/' . $p->foto_out) : null;
         @endphp
 
         <tr class="hover:bg-slate-50">
@@ -13,15 +16,27 @@
 
             <td class="px-2 py-1.5 text-xs">{{ $p->nik }}</td>
 
-            <td class="px-2 py-1.5 text-xs truncate-cell">{{ $p->karyawan->nama_lengkap ?? '-' }}</td>
+            <td class="px-2 py-1.5 text-xs truncate-cell">{{ $p->karyawan->nama_lengkap ?? '-' }}
+                @if ($p->input_manual)
+                    <span class="ml-1 inline-flex items-center rounded-full bg-indigo-100 text-indigo-700 text-[9px] px-1.5 py-0.5 font-medium"
+                        title="Data absensi diinput manual oleh HR">Input Manual</span>
+                @endif
+            </td>
 
             <td class="px-2 py-1.5 text-xs truncate-cell">{{ $p->karyawan->unit ?? '-' }}</td>
 
             <td class="px-2 py-1.5 text-xs">{{ $p->jam_in }}</td>
 
             <td class="px-2 py-1.5 text-xs">
-                <img src="{{ url($foto_in) }}"
-                    class="w-10 h-10 rounded-lg object-cover cursor-pointer foto-monitoring">
+                @if ($adaFotoIn)
+                    <img src="{{ url($foto_in) }}"
+                        class="w-10 h-10 rounded-lg object-cover cursor-pointer foto-monitoring">
+                @else
+                    <span class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 inline-flex items-center justify-center text-slate-400"
+                        title="Foto tidak tersedia">
+                        <i data-lucide="user" fill="currentColor" style="width:18px;height:18px;"></i>
+                    </span>
+                @endif
             </td>
 
             <td class="px-2 py-1.5 text-xs">
@@ -33,11 +48,14 @@
             </td>
 
             <td class="px-2 py-1.5 text-xs">
-                @if ($foto_out)
+                @if ($adaFotoOut)
                     <img src="{{ url($foto_out) }}"
                         class="w-10 h-10 rounded-lg object-cover cursor-pointer foto-monitoring">
                 @else
-                    <span class="text-slate-400">-</span>
+                    <span class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 inline-flex items-center justify-center text-slate-400"
+                        title="Foto tidak tersedia">
+                        <i data-lucide="user" fill="currentColor" style="width:18px;height:18px;"></i>
+                    </span>
                 @endif
             </td>
 

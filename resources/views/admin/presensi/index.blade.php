@@ -10,11 +10,29 @@
 
         <div class="p-3">
 
+            @role('super_admin')
+            <div class="flex items-center justify-start mb-3">
+                <x-admin.button variant="primary" icon="plus" id="btnTambahPresensi">Tambah Data Absensi</x-admin.button>
+            </div>
+            @endrole
+
+            {{-- Error validasi (mis. dari form Tambah Data Absensi) --}}
+            @if ($errors->any())
+                <div class="mb-3 bg-rose-50 border border-rose-200 rounded-lg p-3">
+                    <p class="text-[12px] font-semibold text-rose-700">Data tidak tersimpan — periksa isian berikut:</p>
+                    <ul class="mt-1 space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li class="text-[11px] text-rose-600">• {{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             {{-- ================================================== --}}
             {{-- Filter --}}
             {{-- ================================================== --}}
             <x-admin.input type="text" name="tanggal" id="tanggal" placeholder="Pilih Tanggal Presensi"
-                autocomplete="off" value="{{ date('Y-m-d') }}" icon="calendar" />
+                autocomplete="off" value="{{ request('tanggal', date('Y-m-d')) }}" icon="calendar" />
 
             <div class="grid grid-cols-12 gap-2">
                 <div class="col-span-12 md:col-span-3">
@@ -135,6 +153,50 @@
     </form>
 </x-admin.modal>
 
+{{-- ================================================== --}}
+{{-- Modal Tambah Data Absensi Manual (khusus superadmin) --}}
+{{-- ================================================== --}}
+@role('super_admin')
+<x-admin.modal id="modal-tambahpresensi" title="Tambah Data Absensi">
+    <form id="formTambahPresensi" method="POST" action="/presensi/tambah">
+        @csrf
+
+        <x-admin.select name="nik" id="tambah_nik" searchable label="Karyawan <span class='text-red-500'>*</span>" placeholder="Pilih karyawan (bisa cari)" required>
+            @foreach ($datakaryawan as $k)
+                <option value="{{ $k->nik }}">{{ $k->nama_lengkap }} — {{ $k->nik }} ({{ $k->unit ?? '-' }})</option>
+            @endforeach
+        </x-admin.select>
+
+        <x-admin.input type="date" name="tgl_presensi" id="tambah_tgl" label="Tanggal Presensi <span class='text-red-500'>*</span>" value="{{ old('tgl_presensi', date('Y-m-d')) }}" required />
+
+        <x-admin.input type="time" name="jam_in" id="tambah_jam_in" label="Jam Masuk <span class='text-red-500'>*</span>" step="1" value="{{ old('jam_in') }}" required />
+
+        <x-admin.input type="time" name="jam_out" id="tambah_jam_out" label="Jam Pulang" step="1" value="{{ old('jam_out') }}" />
+        <small class="text-slate-500 text-xs">Kosongkan jika belum presensi pulang</small>
+
+        <div class="mt-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Lokasi</label>
+            <input type="text" readonly
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-slate-50 text-slate-500"
+                value="-6.201353682639681, 106.88734737301552">
+            <input type="hidden" name="lokasi" value="-6.201353682639681,106.88734737301552">
+            <small class="text-slate-500 text-xs">Lokasi default kantor untuk input manual.</small>
+        </div>
+
+        <div class="mt-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan Presensi</label>
+            <span id="preview_keterangan_tambah"
+                class="inline-flex items-center rounded-full bg-slate-100 text-slate-500 text-[10px] px-2 py-0.5 font-medium">-</span>
+            <small class="block mt-1 text-slate-500 text-xs">Tepat waktu / terlambat mengikuti jam masuk unit karyawan terpilih.</small>
+        </div>
+
+        <div class="mt-2">
+            <x-admin.button variant="primary" icon="save" type="submit" block>Simpan Data</x-admin.button>
+        </div>
+    </form>
+</x-admin.modal>
+@endrole
+
 @endsection
 
 @push('myscript')
@@ -180,6 +242,9 @@
                 })
                 .then(function(html) {
                     document.getElementById('loadpresensi').innerHTML = html;
+                    // Render ulang icon lucide untuk konten hasil AJAX
+                    // (mis. placeholder "foto tidak tersedia").
+                    if (window.lucide) lucide.createIcons();
                 });
 
         }
@@ -280,6 +345,62 @@
                 window.dispatchEvent(new CustomEvent('open-modal-modal-editpresensi'));
             }
         });
+
+        // ==================================================
+        // Tambah Data Absensi Manual (khusus superadmin)
+        // ==================================================
+        try {
+            var btnTambahPresensi = document.getElementById('btnTambahPresensi');
+            if (btnTambahPresensi) {
+                var karyawanUnitMap = @json($datakaryawan->pluck('unit', 'nik'));
+                var jamMasukUnitMap = @json($jamMasukMap);
+
+                var renderPreviewTambah = function () {
+                    var el = document.getElementById('preview_keterangan_tambah');
+                    if (!el) return;
+
+                    var nikEl = document.getElementById('tambah_nik');
+                    var unit = nikEl ? karyawanUnitMap[nikEl.value] : null;
+                    var jamMasuk = (unit && jamMasukUnitMap[unit]) ? jamMasukUnitMap[unit] : '08:00:00';
+                    var terlambat = hitungTerlambatPreview(jamMasuk,
+                        document.getElementById('tambah_jam_in').value);
+
+                    if (terlambat === null) {
+                        el.textContent = '-';
+                        el.className = 'inline-flex items-center rounded-full bg-slate-100 text-slate-500 text-[10px] px-2 py-0.5 font-medium';
+                    } else if (terlambat > 0) {
+                        el.textContent = 'Terlambat ' + terlambat + 'm';
+                        el.className = 'inline-flex items-center rounded-full bg-red-100 text-red-700 text-[10px] px-2 py-0.5 font-medium';
+                    } else {
+                        el.textContent = 'Tepat Waktu';
+                        el.className = 'inline-flex items-center rounded-full bg-green-100 text-green-700 text-[10px] px-2 py-0.5 font-medium';
+                    }
+                };
+
+                btnTambahPresensi.addEventListener('click', function () {
+                    window.dispatchEvent(new CustomEvent('open-modal-modal-tambahpresensi'));
+                    renderPreviewTambah();
+                });
+
+                // Buka kembali modal setelah validasi gagal (isian lama sudah
+                // terisi ulang oleh old() dan error ditampilkan di atas tabel).
+                @if (old('nik'))
+                window.dispatchEvent(new CustomEvent('open-modal-modal-tambahpresensi'));
+                renderPreviewTambah();
+                @endif
+
+                var nikTambahEl = document.getElementById('tambah_nik');
+                if (nikTambahEl) {
+                    nikTambahEl.addEventListener('change', renderPreviewTambah);
+                    nikTambahEl.addEventListener('input', renderPreviewTambah);
+                }
+                var jamInTambahEl = document.getElementById('tambah_jam_in');
+                if (jamInTambahEl) {
+                    jamInTambahEl.addEventListener('input', renderPreviewTambah);
+                    jamInTambahEl.addEventListener('change', renderPreviewTambah);
+                }
+            }
+        } catch (e) { console.warn('Tambah presensi handler error:', e); }
 
         // ==================================================
         // Konfirmasi Hapus Presensi

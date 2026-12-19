@@ -55,6 +55,9 @@ class PresensiService
     /** Kecepatan tidak masuk akal (km/jam) yang ditandai sebagai teleport. */
     private const BATAS_TELEPORT_KM_PER_JAM = 200.0;
 
+    /** Lokasi default untuk data absensi input manual superadmin (kantor pusat). */
+    public const LOKASI_MANUAL = '-6.201353682639681,106.88734737301552';
+
     public function processPresensi(Request $request): array
     {
         $nik = Auth::guard('karyawan')->user()->nik;
@@ -642,6 +645,75 @@ class PresensiService
         return ($e->errorInfo[1] ?? null) === 1062
             || str_contains($e->getMessage(), 'Duplicate entry')
             || str_contains($e->getMessage(), 'UNIQUE constraint failed');
+    }
+
+    /**
+     * Input absensi manual oleh superadmin (karyawan lupa absen).
+     *
+     * Hanya membuat data BARU — jika sudah ada data untuk nik+tanggal tsb,
+     * ditolak (1 karyawan hanya boleh punya 1 data absensi per tanggal).
+     * Foto memakai placeholder, lokasi default kantor, dan `terlambat`
+     * dihitung dengan logika yang sama seperti absensi normal (termasuk
+     * penyesuaian izin terlambat/setengah hari).
+     */
+    public function createManualPresensi(array $data, string $inputBy): array
+    {
+        $nik = (string) $data['nik'];
+        $tgl = (string) $data['tgl_presensi'];
+        $jamIn = (string) $data['jam_in'];
+        $jamOut = !empty($data['jam_out']) ? (string) $data['jam_out'] : null;
+
+        $karyawan = Karyawan::where('nik', $nik)->first();
+        if (!$karyawan) {
+            return ['success' => false, 'message' => 'Data karyawan tidak ditemukan.'];
+        }
+
+        // whereDate: cast 'date' menyimpan 'Y-m-d 00:00:00' di SQLite, sehingga
+        // where('tgl_presensi', 'Y-m-d') tidak cocok di sana (MySQL tetap cocok).
+        if (Presensi::where('nik', $nik)->whereDate('tgl_presensi', $tgl)->exists()) {
+            return ['success' => false, 'message' => 'Data absensi untuk tanggal tersebut sudah ada.'];
+        }
+
+        $terlambat = $this->hitungTerlambatPresensi((string) $karyawan->unit, $jamIn, $nik, $tgl);
+
+        try {
+            Presensi::create([
+                'nik' => $nik,
+                'tgl_presensi' => $tgl,
+                'jam_in' => $jamIn,
+                'jam_out' => $jamOut,
+                'foto_in' => '-',
+                'foto_out' => $jamOut ? '-' : null,
+                'lokasi_in' => self::LOKASI_MANUAL,
+                'lokasi_out' => $jamOut ? self::LOKASI_MANUAL : null,
+                'terlambat' => $terlambat,
+                'flag_manipulasi' => null,
+                'input_manual' => true,
+                'input_manual_by' => $inputBy,
+            ]);
+        } catch (QueryException $e) {
+            // Pengaman dari unique index (nik, tgl_presensi) untuk kasus balapan.
+            if ($this->adalahDuplikatPresensi($e)) {
+                return ['success' => false, 'message' => 'Data absensi untuk tanggal tersebut sudah ada.'];
+            }
+
+            throw $e;
+        }
+
+        \Illuminate\Support\Facades\Log::info('createManualPresensi SUCCESS', [
+            'nik' => $nik,
+            'tgl_presensi' => $tgl,
+            'jam_in' => $jamIn,
+            'jam_out' => $jamOut,
+            'oleh' => $inputBy,
+        ]);
+
+        return [
+            'success' => true,
+            'message' => 'Data absensi berhasil ditambahkan.'
+                . ($terlambat > 0 ? ' (Terlambat ' . $terlambat . ' menit)' : ' (Tepat Waktu)'),
+            'terlambat' => $terlambat,
+        ];
     }
 
     public function reverseGeocode(string $coordinates): string

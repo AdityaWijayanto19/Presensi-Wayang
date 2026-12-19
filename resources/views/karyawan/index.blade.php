@@ -224,7 +224,7 @@
                             <span
                                 class="w-8 h-8 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700"><i
                                     data-lucide="file-text"></i></span>
-                            Laporan Perlu Persetujuan ({{ $pendingLaporanAtasan->count() }})
+                            Persetujuan Laporan WFH ({{ $pendingLaporanAtasan->count() }})
                         </h3>
                     </div>
                     @foreach ($pendingLaporanAtasan as $p)
@@ -286,7 +286,7 @@
                             <span
                                 class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i
                                     data-lucide="file-text"></i></span>
-                            Pengajuan Perlu Persetujuan
+                            Persetujuan Pengajuan WFH ({{ $pendingAtasan->count() }})
                         </h3>
                     </div>
                     @foreach ($pendingAtasan as $p)
@@ -341,7 +341,7 @@
                             <span
                                 class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i
                                     data-lucide="file-text"></i></span>
-                            Pengajuan Izin Perlu Persetujuan ({{ $pendingAtasanIzin->count() }})
+                            Persetujuan Pengajuan Izin ({{ $pendingAtasanIzin->count() }})
                         </h3>
                     </div>
                     @foreach ($pendingAtasanIzin as $p)
@@ -424,14 +424,14 @@
                         @php
                             $iBadge = match ($i->status?->value) {
                                 'pending_atasan' => 'bg-amber-100 text-amber-700 border-amber-200',
-                                'pending_admin' => 'bg-sky-100 text-sky-700 border-sky-200',
+                                'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
                                 'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
                                 'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
-                                default => 'bg-gray-100 text-gray-700 border-gray-200',
+                                default => 'bg-slate-100 text-slate-600 border-slate-200',
                             };
                             $iLabel = match ($i->status?->value) {
-                                'pending_atasan' => 'Menunggu Persetujuan',
-                                'pending_admin' => 'Menunggu Persetujuan HR',
+                                'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+                                'pending_admin' => 'Persetujuan Pengajuan HR',
                                 'approved' => 'Disetujui',
                                 'rejected' => 'Ditolak',
                                 default => $i->status?->value ?? '',
@@ -483,7 +483,7 @@
                             <span
                                 class="w-8 h-8 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700"><i
                                     data-lucide="file-text"></i></span>
-                            Laporan Lembur Perlu Persetujuan ({{ $pendingLaporanLemburAtasan->count() }})
+                            Persetujuan Laporan Lembur ({{ $pendingLaporanLemburAtasan->count() }})
                         </h3>
                     </div>
                     @foreach ($pendingLaporanLemburAtasan as $p)
@@ -547,7 +547,7 @@
                             <span
                                 class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i
                                     data-lucide="file-text"></i></span>
-                            Pengajuan Lembur Perlu Persetujuan ({{ $pendingAtasanLembur->count() }})
+                            Persetujuan Pengajuan Lembur ({{ $pendingAtasanLembur->count() }})
                         </h3>
                     </div>
                     @foreach ($pendingAtasanLembur as $p)
@@ -608,14 +608,14 @@
                         @php
                             $badge = match ($w->status?->value) {
                                 'pending_atasan' => 'bg-amber-100 text-amber-700 border-amber-200',
-                                'pending_admin' => 'bg-amber-100 text-amber-700 border-amber-200',
+                                'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
                                 'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
                                 'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
-                                default => 'bg-gray-100 text-gray-700 border-gray-200',
+                                default => 'bg-slate-100 text-slate-600 border-slate-200',
                             };
                             $label = match ($w->status?->value) {
-                                'pending_atasan' => 'Menunggu Persetujuan',
-                                'pending_admin' => 'Menunggu Persetujuan HR',
+                                'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+                                'pending_admin' => 'Persetujuan Pengajuan HR',
                                 'approved' => empty($w->laporan_deskripsi) ? 'Menunggu Laporan' : 'Disetujui',
                                 'rejected' => 'Ditolak',
                                 default => $w->status?->value ?? '',
@@ -638,15 +638,15 @@
                                     @if ($lStatus)
                                         @php
                                             $lBadge = match ($lStatus?->value) {
-                                                'pending_atasan' => 'bg-amber-100 text-amber-700',
-                                                'pending_admin' => 'bg-blue-100 text-blue-700',
-                                                'approved' => 'bg-emerald-100 text-emerald-700',
-                                                'rejected' => 'bg-rose-100 text-rose-700',
-                                                default => 'bg-gray-100 text-gray-700',
+                                                'pending_atasan' => 'bg-amber-100 text-amber-700 border-amber-200',
+                                                'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
+                                                'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                                                'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
+                                                default => 'bg-slate-100 text-slate-600 border-slate-200',
                                             };
                                             $lLabel = match ($lStatus?->value) {
-                                                'pending_atasan' => 'Laporan: Menunggu Atasan',
-                                                'pending_admin' => 'Laporan: Menunggu HR',
+                                                'pending_atasan' => 'Persetujuan Laporan Atasan',
+                                                'pending_admin' => 'Persetujuan Laporan HR',
                                                 'approved' => 'Laporan: Disetujui',
                                                 'rejected' => 'Laporan: Ditolak',
                                                 default => 'Laporan: ' . ($lStatus?->value ?? ''),
@@ -690,15 +690,15 @@
                         @php
                             $lBadge = match ($l->status?->value) {
                                 'pending_atasan' => 'bg-amber-100 text-amber-700 border-amber-200',
-                                'pending_admin' => 'bg-amber-100 text-amber-700 border-amber-200',
+                                'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
                                 'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
                                 'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
                                 'upload_laporan' => 'bg-sky-100 text-sky-700 border-sky-200',
-                                default => 'bg-gray-100 text-gray-700 border-gray-200',
+                                default => 'bg-slate-100 text-slate-600 border-slate-200',
                             };
                             $lLabel = match ($l->status?->value) {
-                                'pending_atasan' => 'Menunggu Persetujuan',
-                                'pending_admin' => 'Menunggu Persetujuan HR',
+                                'pending_atasan' => 'Persetujuan Pengajuan Atasan',
+                                'pending_admin' => 'Persetujuan Pengajuan HR',
                                 'approved' => empty($l->laporan_deskripsi) ? 'Menunggu Laporan' : 'Disetujui',
                                 'rejected' => 'Ditolak',
                                 'upload_laporan' => 'Upload Laporan',
@@ -724,15 +724,15 @@
                                     @if ($llStatus)
                                         @php
                                             $llBadge = match ($llStatus?->value) {
-                                                'pending_atasan' => 'bg-amber-100 text-amber-700',
-                                                'pending_admin' => 'bg-blue-100 text-blue-700',
-                                                'approved' => 'bg-emerald-100 text-emerald-700',
-                                                'rejected' => 'bg-rose-100 text-rose-700',
-                                                default => 'bg-gray-100 text-gray-700',
+                                                'pending_atasan' => 'bg-amber-100 text-amber-700 border-amber-200',
+                                                'pending_admin' => 'bg-blue-100 text-blue-700 border-blue-200',
+                                                'approved' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                                                'rejected' => 'bg-rose-100 text-rose-700 border-rose-200',
+                                                default => 'bg-slate-100 text-slate-600 border-slate-200',
                                             };
                                             $llLabel = match ($llStatus?->value) {
-                                                'pending_atasan' => 'Laporan: Menunggu Atasan',
-                                                'pending_admin' => 'Laporan: Menunggu HR',
+                                                'pending_atasan' => 'Persetujuan Laporan Atasan',
+                                                'pending_admin' => 'Persetujuan Laporan HR',
                                                 'approved' => 'Laporan: Disetujui',
                                                 'rejected' => 'Laporan: Ditolak',
                                                 default => 'Laporan: ' . ($llStatus?->value ?? ''),
@@ -1075,9 +1075,19 @@
             let pollInterval = 5000;
             let pollTimer = null;
 
+            // Hash sederhana (djb2) untuk deteksi perubahan — memakai SELURUH string,
+            // bukan prefix, supaya perubahan konten dengan panjang sama tidak terlewat.
+            function hashStr(s) {
+                let h = 5381;
+                for (let i = 0; i < s.length; i++) {
+                    h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+                }
+                return s.length + ':' + h;
+            }
+
             function updateSection(el, newHtml, key) {
                 if (!el) return;
-                const newHash = newHtml.length + ':' + newHtml.substring(0, 200);
+                const newHash = hashStr(newHtml);
                 if (sectionHashes[key] === newHash) return;
                 sectionHashes[key] = newHash;
                 el.innerHTML = newHtml;
@@ -1087,8 +1097,13 @@
             function esc(str) {
                 if (!str) return '';
                 var div = document.createElement('div');
-                div.appendChild(document.createTextNode(str));
-                return div.innerHTML;
+                div.appendChild(document.createTextNode(String(str)));
+                // esc() juga dipakai di dalam nilai atribut HTML (data-*, href),
+                // sedangkan textNode hanya meng-escape & < > — kutip ikut di-escape
+                // supaya tidak bisa breakout atribut (stored XSS).
+                return div.innerHTML
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
             }
 
             function pollRealtime() {
@@ -1159,7 +1174,7 @@
                                     updateSection(section, '', 'pendingAtasan');
                                 } else {
                                     let html =
-                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i data-lucide="file-text"></i></span>Pengajuan Perlu Persetujuan (' +
+                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i data-lucide="file-text"></i></span>Persetujuan Pengajuan WFH (' +
                                         count + ')</h3></div>';
                                     data.pendingAtasan.forEach(function(p) {
                                         var k = p.karyawan || {};
@@ -1202,7 +1217,7 @@
                                     updateSection(section, '', 'pendingLaporan');
                                 } else {
                                     let html =
-                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700"><i data-lucide="file-text"></i></span>Laporan Perlu Persetujuan (' +
+                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700"><i data-lucide="file-text"></i></span>Persetujuan Laporan WFH (' +
                                         count + ')</h3></div>';
                                     data.pendingLaporanAtasan.forEach(function(p) {
                                         var k = p.karyawan || {};
@@ -1255,7 +1270,7 @@
                                     updateSection(section, '', 'pendingAtasanLembur');
                                 } else {
                                     let html =
-                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i data-lucide="file-text"></i></span>Pengajuan Lembur Perlu Persetujuan (' +
+                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i data-lucide="file-text"></i></span>Persetujuan Pengajuan Lembur (' +
                                         count + ')</h3></div>';
                                     data.pendingAtasanLembur.forEach(function(p) {
                                         var k = p.karyawan || {};
@@ -1295,7 +1310,7 @@
                                     updateSection(section, '', 'pendingLaporanLembur');
                                 } else {
                                     let html =
-                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700"><i data-lucide="file-text"></i></span>Laporan Lembur Perlu Persetujuan (' +
+                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700"><i data-lucide="file-text"></i></span>Persetujuan Laporan Lembur (' +
                                         count + ')</h3></div>';
                                     data.pendingLaporanLemburAtasan.forEach(function(p) {
                                         var k = p.karyawan || {};
@@ -1562,14 +1577,14 @@
                             const section = document.getElementById('perluTindakanSection');
                             if (section) {
                                 if (data.wfhSaya.length === 0) {
-                                    section.innerHTML = '';
+                                    updateSection(section, '', 'wfhSaya');
                                 } else {
                                     let badgeMap = {
                                         'pending_atasan': ['bg-amber-100 text-amber-700 border-amber-200',
-                                            'Menunggu Persetujuan'
+                                            'Persetujuan Pengajuan Atasan'
                                         ],
-                                        'pending_admin': ['bg-amber-100 text-amber-700 border-amber-200',
-                                            'Menunggu Persetujuan HR'
+                                        'pending_admin': ['bg-blue-100 text-blue-700 border-blue-200',
+                                            'Persetujuan Pengajuan HR'
                                         ],
                                         'approved': ['bg-emerald-100 text-emerald-700 border-emerald-200',
                                             ''
@@ -1577,14 +1592,14 @@
                                         'rejected': ['bg-rose-100 text-rose-700 border-rose-200', 'Ditolak']
                                     };
                                     let lBadgeMap = {
-                                        'pending_atasan': 'bg-amber-100 text-amber-700',
-                                        'pending_admin': 'bg-blue-100 text-blue-700',
-                                        'approved': 'bg-emerald-100 text-emerald-700',
-                                        'rejected': 'bg-rose-100 text-rose-700'
+                                        'pending_atasan': 'bg-amber-100 text-amber-700 border-amber-200',
+                                        'pending_admin': 'bg-blue-100 text-blue-700 border-blue-200',
+                                        'approved': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                                        'rejected': 'bg-rose-100 text-rose-700 border-rose-200'
                                     };
                                     let lLabelMap = {
-                                        'pending_atasan': 'Laporan: Menunggu Atasan',
-                                        'pending_admin': 'Laporan: Menunggu HR',
+                                        'pending_atasan': 'Persetujuan Laporan Atasan',
+                                        'pending_admin': 'Persetujuan Laporan HR',
                                         'approved': 'Laporan: Disetujui',
                                         'rejected': 'Laporan: Ditolak'
                                     };
@@ -1592,7 +1607,7 @@
                                         '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-700"><i data-lucide="home"></i></span>Perlu Tindakan</h3><a href="/wfh" class="text-[11px] font-semibold text-sky-700">Lihat Semua</a></div>';
                                     data.wfhSaya.forEach(function(w) {
                                         var b = badgeMap[w.status] || [
-                                            'bg-gray-100 text-gray-700 border-gray-200', w.status
+                                            'bg-slate-100 text-slate-600 border-slate-200', w.status
                                         ];
                                         if (w.status === 'approved' && !w.laporan_deskripsi) {
                                             b = [b[0], 'Menunggu Laporan'];
@@ -1619,7 +1634,7 @@
                                         var laporanBadge = '';
                                         if (w.laporan_status) {
                                             var lb = lBadgeMap[w.laporan_status] ||
-                                                'bg-gray-100 text-gray-700';
+                                                'bg-slate-100 text-slate-600 border-slate-200';
                                             var ll = lLabelMap[w.laporan_status] || 'Laporan: ' + w
                                                 .laporan_status;
                                             laporanBadge =
@@ -1656,14 +1671,14 @@
                             const section = document.getElementById('lemburSayaSection');
                             if (section) {
                                 if (data.lemburSaya.length === 0) {
-                                    section.innerHTML = '';
+                                    updateSection(section, '', 'lemburSaya');
                                 } else {
                                     let lBadgeMap = {
                                         'pending_atasan': ['bg-amber-100 text-amber-700 border-amber-200',
-                                            'Menunggu Persetujuan'
+                                            'Persetujuan Pengajuan Atasan'
                                         ],
-                                        'pending_admin': ['bg-amber-100 text-amber-700 border-amber-200',
-                                            'Menunggu Persetujuan HR'
+                                        'pending_admin': ['bg-blue-100 text-blue-700 border-blue-200',
+                                            'Persetujuan Pengajuan HR'
                                         ],
                                         'approved': ['bg-emerald-100 text-emerald-700 border-emerald-200', ''],
                                         'rejected': ['bg-rose-100 text-rose-700 border-rose-200', 'Ditolak'],
@@ -1672,14 +1687,14 @@
                                         ]
                                     };
                                     let llBadgeMap = {
-                                        'pending_atasan': 'bg-amber-100 text-amber-700',
-                                        'pending_admin': 'bg-blue-100 text-blue-700',
-                                        'approved': 'bg-emerald-100 text-emerald-700',
-                                        'rejected': 'bg-rose-100 text-rose-700'
+                                        'pending_atasan': 'bg-amber-100 text-amber-700 border-amber-200',
+                                        'pending_admin': 'bg-blue-100 text-blue-700 border-blue-200',
+                                        'approved': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                                        'rejected': 'bg-rose-100 text-rose-700 border-rose-200'
                                     };
                                     let llLabelMap = {
-                                        'pending_atasan': 'Laporan: Menunggu Atasan',
-                                        'pending_admin': 'Laporan: Menunggu HR',
+                                        'pending_atasan': 'Persetujuan Laporan Atasan',
+                                        'pending_admin': 'Persetujuan Laporan HR',
                                         'approved': 'Laporan: Disetujui',
                                         'rejected': 'Laporan: Ditolak'
                                     };
@@ -1687,7 +1702,7 @@
                                         '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center text-orange-700"><i data-lucide="timer"></i></span>Lembur Saya</h3><a href="/lembur" class="text-[11px] font-semibold text-orange-700">Lihat Semua</a></div>';
                                     data.lemburSaya.forEach(function(l) {
                                         var b = lBadgeMap[l.status] || [
-                                            'bg-gray-100 text-gray-700 border-gray-200', l.status
+                                            'bg-slate-100 text-slate-600 border-slate-200', l.status
                                         ];
                                         if (l.status === 'approved' && !l.laporan_deskripsi) {
                                             b = [b[0], 'Menunggu Laporan'];
@@ -1711,7 +1726,7 @@
                                         var laporanBadge = '';
                                         if (l.laporan_status) {
                                             var lb = llBadgeMap[l.laporan_status] ||
-                                                'bg-gray-100 text-gray-700';
+                                                'bg-slate-100 text-slate-600 border-slate-200';
                                             var ll = llLabelMap[l.laporan_status] || 'Laporan: ' + l
                                                 .laporan_status;
                                             laporanBadge =
@@ -1756,14 +1771,14 @@
                             const section = document.getElementById('izinSayaSection');
                             if (section) {
                                 if (data.izinSaya.length === 0) {
-                                    section.innerHTML = '';
+                                    updateSection(section, '', 'izinSaya');
                                 } else {
                                     let iBadgeMap = {
                                         'pending_atasan': ['bg-amber-100 text-amber-700 border-amber-200',
-                                            'Menunggu Persetujuan'
+                                            'Persetujuan Pengajuan Atasan'
                                         ],
-                                        'pending_admin': ['bg-sky-100 text-sky-700 border-sky-200',
-                                            'Menunggu Persetujuan HR'
+                                        'pending_admin': ['bg-blue-100 text-blue-700 border-blue-200',
+                                            'Persetujuan Pengajuan HR'
                                         ],
                                         'approved': ['bg-emerald-100 text-emerald-700 border-emerald-200',
                                             'Disetujui'
@@ -1781,7 +1796,7 @@
                                         '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-700"><i data-lucide="file-text"></i></span>Izin Saya</h3><a href="/izin" class="text-[11px] font-semibold text-rose-700">Lihat Semua</a></div>';
                                     data.izinSaya.forEach(function(i) {
                                         var b = iBadgeMap[i.status] || [
-                                            'bg-gray-100 text-gray-700 border-gray-200', i.status
+                                            'bg-slate-100 text-slate-600 border-slate-200', i.status
                                         ];
                                         var jenisLabel = jenisLabels[i.jenis_izin] || i.jenis_izin || '';
                                         var tglParts = (i.tgl_izin || '').substring(0, 10).split('-');
@@ -1837,7 +1852,7 @@
                                         'sakit': 'bg-rose-100 text-rose-700'
                                     };
                                     let html =
-                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i data-lucide="file-text"></i></span>Pengajuan Izin Perlu Persetujuan (' +
+                                        '<div class="mt-6"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-bold text-[#1c1917] flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700"><i data-lucide="file-text"></i></span>Persetujuan Pengajuan Izin (' +
                                         count + ')</h3></div>';
                                     data.pendingAtasanIzin.forEach(function(p) {
                                         var k = p.karyawan || {};

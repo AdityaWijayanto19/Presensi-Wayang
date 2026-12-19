@@ -122,6 +122,9 @@ Route::group(['middleware' => 'permission:cuti-delete,user'], function () {
     Route::post('/cuti/{id}/delete', [AdminPresensiController::class, 'deletecutiadmin']);
 });
 
+// Tambah data absensi manual (karyawan lupa absen) — khusus role super_admin
+Route::post('/presensi/tambah', [AdminPresensiController::class, 'tambahPresensiAdmin'])->middleware('role:super_admin,user');
+
 // Edit data
 Route::group(['middleware' => 'permission:presensi-edit,user'], function () {
     Route::post('/presensi/izin/{id}/edit', [AdminPresensiController::class, 'editIzinAdmin']);
@@ -140,7 +143,7 @@ Route::group(['middleware' => 'permission:presensi-delete,user'], function () {
 });
 
 // Realtime API
-Route::get('/api/realtime/admin', [RealtimeController::class, 'admin']);
+Route::get('/api/realtime/admin', [RealtimeController::class, 'admin'])->middleware('permission:izin-view|wfh-view|lembur-view|cuti-view,user');
 Route::get('/api/realtime/admin/wfh-check', [RealtimeController::class, 'adminWfhCheck'])->middleware('permission:wfh-view,user');
 Route::get('/api/realtime/admin/wfh-data', [RealtimeController::class, 'adminWfhData'])->middleware('permission:wfh-view,user');
 Route::get('/api/realtime/admin/lembur-check', [RealtimeController::class, 'adminLemburCheck'])->middleware('permission:lembur-view,user');

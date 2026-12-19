@@ -22,6 +22,7 @@ use App\Http\Requests\Presensi\UpdateIzinAdminRequest;
 use App\Http\Requests\Presensi\UpdateLemburAdminRequest;
 use App\Http\Requests\Presensi\UpdateWfhAdminRequest;
 use App\Http\Requests\Presensi\UpdateCutiAdminRequest;
+use App\Http\Requests\Presensi\StorePresensiAdminRequest;
 use Illuminate\Http\Request;
 
 class AdminPresensiController extends Controller
@@ -29,7 +30,43 @@ class AdminPresensiController extends Controller
     public function monitoring()
     {
         $unitperusahaan = MonitoringService::getUnitPerusahaan();
-        return view('admin.presensi.index', compact('unitperusahaan'));
+        $datakaryawan = \App\Models\Karyawan::orderBy('nama_lengkap')->get(['nik', 'nama_lengkap', 'unit']);
+        $jamMasukMap = MonitoringService::getJamMasukMap();
+
+        return view('admin.presensi.index', compact('unitperusahaan', 'datakaryawan', 'jamMasukMap'));
+    }
+
+    /**
+     * Tambah data absensi manual (karyawan lupa absen) — khusus superadmin.
+     */
+    public function tambahPresensiAdmin(StorePresensiAdminRequest $request, PresensiService $presensiService)
+    {
+        $result = $presensiService->createManualPresensi($request->validated(), (string) auth()->id());
+
+        if ($result['success']) {
+            $karyawan = \App\Models\Karyawan::where('nik', $request->nik)->first();
+            if ($karyawan) {
+                $karyawan->notify(new \App\Notifications\PresensiManualAdded(
+                    $request->tgl_presensi,
+                    $request->jam_in,
+                    $request->jam_out,
+                ));
+            }
+        }
+
+        $tanggal = $request->tgl_presensi;
+        $pesan = $result['success']
+            ? 'Data absensi tanggal ' . date('d-m-Y', strtotime($tanggal)) . ' berhasil ditambahkan.'
+                . (isset($result['terlambat']) && $result['terlambat'] > 0
+                    ? ' (Terlambat ' . $result['terlambat'] . ' menit)'
+                    : ' (Tepat Waktu)')
+            : $result['message'];
+
+        // Redirect ke tanggal data yang baru diproses supaya barisnya langsung
+        // terlihat di tabel monitoring (menghindari kebingungan "data tidak muncul"
+        // ketika tanggal isian berbeda dengan tanggal filter).
+        return redirect('/panel/monitoring?tanggal=' . urlencode($tanggal))
+            ->with($result['success'] ? 'success' : 'error', $pesan);
     }
 
     public function getpresensi(Request $request)
@@ -90,7 +127,11 @@ class AdminPresensiController extends Controller
         $dataizin = $izinService->getDataIzinAdmin($request);
         $unitperusahaan = Unitperusahaan::orderBy('unit')->get();
 
-        return view('admin.izin.index', compact('dataizin', 'unitperusahaan'));
+        // 2 state approval izin: pengajuan atasan / HR
+        $pendingPengajuanAtasan = \App\Models\Izin::where('status', \App\Enums\IzinStatus::PendingAtasan->value)->count();
+        $pendingPengajuanHr = \App\Models\Izin::where('status', \App\Enums\IzinStatus::PendingAdmin->value)->count();
+
+        return view('admin.izin.index', compact('dataizin', 'unitperusahaan', 'pendingPengajuanAtasan', 'pendingPengajuanHr'));
     }
 
     public function approveIzinAdmin(int $id, IzinService $izinService)
@@ -117,7 +158,7 @@ class AdminPresensiController extends Controller
     {
         $data = $lemburService->getDataLemburAdmin($request);
         extract($data);
-        return view('admin.lembur.index', compact('datalembur', 'unitperusahaan', 'pendingLemburAdmin', 'pendingLaporanAdmin'));
+        return view('admin.lembur.index', compact('datalembur', 'unitperusahaan', 'pendingLemburAdmin', 'pendingLaporanAdmin', 'pendingPengajuanAtasan', 'pendingPengajuanHr', 'pendingLaporanAtasan', 'pendingLaporanHr'));
     }
 
     public function deletelemburadmin(int $id, LemburService $lemburService)
@@ -174,6 +215,16 @@ class AdminPresensiController extends Controller
         $lembur = Lembur::findOrFail($id);
         $oldStatus = $lembur->status instanceof \App\Enums\LemburStatus ? $lembur->status->value : $lembur->status;
         $newStatus = $request->status;
+
+        // Nilai khusus di dropdown "Status Laporan" (Unpaid / Upload Laporan)
+        // sebenarnya adalah status pasca-pengajuan yang tersimpan di kolom `status`.
+        // Arahkan ke sana; kolom laporan_status tidak disentuh untuk nilai ini.
+        $inputLaporan = $request->input('laporan_status') ?: null;
+        $statusDariDropdownLaporan = in_array($inputLaporan, ['unpaid', 'upload_laporan'], true);
+        if ($statusDariDropdownLaporan) {
+            $newStatus = $inputLaporan;
+            $inputLaporan = null;
+        }
 
         // Status jembatan "upload_laporan": hanya boleh dipilih super_admin untuk lembur
         // yang sudah disetujui (atau Unpaid), dan tidak boleh menimpa laporan yang sudah
@@ -247,9 +298,24 @@ class AdminPresensiController extends Controller
                 $updateData['admin_status'] = 'approved';
             }
 
-            // Recovery Unpaid -> Disetujui: reset isi laporan agar karyawan bisa isi ulang
-            // (approved_at di-reset di atas = waiver hard cutoff hari-H, pola sama dengan WFH)
+            // Recovery Unpaid -> Disetujui via edit admin.
+            // SEKARANG tidak menghapus isi laporan: ini jadi "rem darurat" untuk
+            // laporan yang menggantung (mis. WFH kena mark-unpaid saat laporan masih
+            // diproses) — status kembali Disetujui, laporan tetap utuh lalu bisa
+            // disetujui/ditolak atasan & HR lewat tombol biasa. Untuk meminta karyawan
+            // isi ulang laporan dari nol, gunakan status "Upload Laporan".
+            // approved_at tetap diperbarui di atas = waiver hard cutoff hari-H.
             if ($oldStatus === 'unpaid' && $newStatus === 'approved') {
+                // (sengaja tanpa reset isi laporan)
+            }
+
+            // Diminta Upload Laporan: isi laporan lama (bila ada, mis. ditolak) di-reset
+            // supaya kirim berikutnya jadi laporan baru. Foto TIDAK direset — kalau sudah
+            // ada foto_mulai, karyawan boleh lanjut tanpa foto selesai.
+            // approved_at sengaja TIDAK disentuh supaya isRecoveryAdmin() tetap false
+            // dan foto tidak bisa diambil di luar hari-H lewat jalur status ini.
+            if ($newStatus === 'upload_laporan') {
+                $laporanDiReset = true;
                 $updateData['laporan_status'] = null;
                 $updateData['laporan_deskripsi'] = null;
                 $updateData['laporan_file'] = null;
@@ -260,22 +326,43 @@ class AdminPresensiController extends Controller
                 $updateData['laporan_admin_status'] = null;
                 $updateData['laporan_rejected_reason'] = null;
             }
+        }
 
-            // Diminta Upload Laporan: isi laporan lama (bila ada, mis. ditolak) di-reset
-            // supaya kirim berikutnya jadi laporan baru. Foto TIDAK direset — kalau sudah
-            // ada foto_mulai, karyawan boleh lanjut tanpa foto selesai.
-            // approved_at sengaja TIDAK disentuh supaya isRecoveryAdmin() tetap false
-            // dan foto tidak bisa diambil di luar hari-H lewat jalur status ini.
-            if ($newStatus === 'upload_laporan') {
-                $updateData['laporan_status'] = null;
-                $updateData['laporan_deskripsi'] = null;
-                $updateData['laporan_file'] = null;
-                $updateData['laporan_approved_at'] = null;
-                $updateData['laporan_images'] = null;
-                $updateData['laporan_atasan_nik'] = null;
-                $updateData['laporan_atasan_status'] = null;
-                $updateData['laporan_admin_status'] = null;
-                $updateData['laporan_rejected_reason'] = null;
+        // ---- Status LAPORAN (field "Status Laporan" terpisah di modal edit) ----
+        $oldLaporanStatus = $lembur->laporan_status instanceof \App\Enums\LemburStatus
+            ? $lembur->laporan_status->value
+            : $lembur->laporan_status;
+        $newLaporanStatus = $oldLaporanStatus;
+        $laporanStatusChanged = false;
+        $laporanDiReset = $laporanDiReset ?? false;
+        // Jika blok reset baru berjalan ATAU yang dipilih nilai khusus
+        // (Unpaid/Upload Laporan), kolom laporan_status tidak ditulis
+        // (reset menang) supaya tidak muncul laporan kosong yang ber-status.
+        if ($request->has('laporan_status') && ! $laporanDiReset && ! $statusDariDropdownLaporan) {
+            $newLaporanStatus = $inputLaporan;
+            if ($newLaporanStatus !== $oldLaporanStatus) {
+                $laporanStatusChanged = true;
+                $updateData['laporan_status'] = $newLaporanStatus;
+                if ($newLaporanStatus === 'approved') {
+                    $updateData['laporan_admin_status'] = 'approved';
+                    if (empty($updateData['laporan_approved_at'] ?? $lembur->laporan_approved_at)) {
+                        $updateData['laporan_approved_at'] = now('Asia/Jakarta');
+                    }
+                } elseif ($newLaporanStatus === 'rejected') {
+                    $updateData['laporan_admin_status'] = 'rejected';
+                } elseif ($newLaporanStatus === 'pending_atasan') {
+                    // Pastikan ada atasan yang bisa memproses (anti nyangkut).
+                    $updateData['laporan_atasan_nik'] = $lembur->laporan_atasan_nik ?? $lembur->atasan_nik;
+                    $updateData['laporan_atasan_status'] = 'pending';
+                    $updateData['laporan_admin_status'] = 'pending';
+                } elseif ($newLaporanStatus === 'pending_admin') {
+                    $updateData['laporan_admin_status'] = 'pending';
+                } else {
+                    // Dikosongkan ("— Belum Ada Laporan"): reset rantai status laporan saja.
+                    $updateData['laporan_atasan_status'] = null;
+                    $updateData['laporan_admin_status'] = null;
+                    $updateData['laporan_approved_at'] = null;
+                }
             }
         }
 
@@ -320,6 +407,39 @@ class AdminPresensiController extends Controller
             cache()->forget('pending_laporan_lembur_admin_count');
         }
 
+        if ($laporanStatusChanged) {
+            $karyawanLaporan = \App\Models\Karyawan::where('nik', $lembur->nik)->first();
+            if ($karyawanLaporan) {
+                $tglLemburL = $lembur->tgl_lembur instanceof \Carbon\Carbon
+                    ? $lembur->tgl_lembur->format('d M Y')
+                    : $lembur->tgl_lembur;
+                $laporanLabels = [
+                    'pending_atasan' => 'Persetujuan Laporan Atasan',
+                    'pending_admin' => 'Persetujuan Laporan HR',
+                    'approved' => 'Laporan Disetujui',
+                    'rejected' => 'Laporan Ditolak',
+                ];
+                $labelBaru = $newLaporanStatus ? ($laporanLabels[$newLaporanStatus] ?? $newLaporanStatus) : 'Belum Ada Laporan';
+                $pesanLaporan = 'Status laporan lembur tanggal ' . $tglLemburL . ' diubah oleh HR menjadi "' . $labelBaru . '".';
+                $notifLaporan = new \App\Notifications\LemburStatusChanged(
+                    $lembur,
+                    (string) ($oldLaporanStatus ?? ''),
+                    (string) ($newLaporanStatus ?? ''),
+                    $pesanLaporan
+                );
+                $karyawanLaporan->notify($notifLaporan);
+
+                app(\App\Services\Shared\WebPushService::class)->send(
+                    $lembur->nik,
+                    'Status Laporan Lembur',
+                    $pesanLaporan,
+                    '/lembur',
+                    'lembur-laporan-status-' . $lembur->id
+                );
+            }
+            cache()->forget('pending_laporan_lembur_admin_count');
+        }
+
         return redirect()->back()->with('success', 'Data lembur berhasil diperbarui');
     }
 
@@ -330,8 +450,9 @@ class AdminPresensiController extends Controller
         $datacuti = $cutiService->getDataCutiAdmin($request);
         $unitperusahaan = Unitperusahaan::orderBy('unit')->get();
         $pendingCuti = $cutiService->pendingCount();
+        $pendingPengajuanHr = $pendingCuti; // cuti hanya punya 1 level approval (HR)
 
-        return view('admin.cuti.index', compact('datacuti', 'unitperusahaan', 'pendingCuti'));
+        return view('admin.cuti.index', compact('datacuti', 'unitperusahaan', 'pendingCuti', 'pendingPengajuanHr'));
     }
 
     public function approveCutiAdmin(int $id, CutiService $cutiService)
@@ -385,7 +506,7 @@ class AdminPresensiController extends Controller
     {
         $data = $wfhService->getDataWfhAdmin($request);
         extract($data);
-        return view('admin.wfh.index', compact('datawfh', 'unitperusahaan', 'pendingWfhAdmin', 'pendingLaporanAdmin'));
+        return view('admin.wfh.index', compact('datawfh', 'unitperusahaan', 'pendingWfhAdmin', 'pendingLaporanAdmin', 'pendingPengajuanAtasan', 'pendingPengajuanHr', 'pendingLaporanAtasan', 'pendingLaporanHr'));
     }
 
     public function deletewfhadmin(int $id, WfhService $wfhService)
@@ -503,6 +624,16 @@ class AdminPresensiController extends Controller
         $oldStatus = $wfh->status instanceof WfhStatus ? $wfh->status->value : $wfh->status;
         $newStatus = $request->status;
 
+        // Nilai khusus di dropdown "Status Laporan" (Unpaid) sebenarnya adalah
+        // status pasca-pengajuan yang tersimpan di kolom `status`.
+        // Arahkan ke sana; kolom laporan_status tidak disentuh untuk nilai ini.
+        $inputLaporan = $request->input('laporan_status') ?: null;
+        $statusDariDropdownLaporan = in_array($inputLaporan, ['unpaid', 'upload_laporan'], true);
+        if ($statusDariDropdownLaporan) {
+            $newStatus = $inputLaporan;
+            $inputLaporan = null;
+        }
+
         $updateData = [
             'tgl_wfh' => $request->tgl_wfh,
             'deskripsi_pekerjaan' => $request->deskripsi_pekerjaan,
@@ -527,17 +658,51 @@ class AdminPresensiController extends Controller
                 $updateData['admin_status'] = 'approved';
             }
 
+            // Recovery Unpaid -> Disetujui via edit admin.
+            // SEKARANG tidak menghapus isi laporan/live_location: ini jadi "rem darurat"
+            // untuk laporan yang menggantung (WFH kena mark-unpaid saat laporan masih
+            // diproses) — status kembali Disetujui, laporan tetap utuh lalu bisa
+            // disetujui/ditolak atasan & HR lewat tombol biasa.
             if ($oldStatus === 'unpaid' && $newStatus === 'approved') {
-                $updateData['laporan_status'] = null;
-                $updateData['laporan_deskripsi'] = null;
-                $updateData['laporan_file'] = null;
-                $updateData['laporan_approved_at'] = null;
-                $updateData['laporan_images'] = null;
-                $updateData['laporan_atasan_nik'] = null;
-                $updateData['laporan_atasan_status'] = null;
-                $updateData['laporan_admin_status'] = null;
-                $updateData['laporan_rejected_reason'] = null;
-                $updateData['live_location'] = null;
+                // (sengaja tanpa reset isi laporan)
+            }
+        }
+
+        // ---- Status LAPORAN (field "Status Laporan" terpisah di modal edit) ----
+        $oldLaporanStatus = $wfh->laporan_status instanceof WfhStatus
+            ? $wfh->laporan_status->value
+            : $wfh->laporan_status;
+        $newLaporanStatus = $oldLaporanStatus;
+        $laporanStatusChanged = false;
+        $laporanDiReset = $laporanDiReset ?? false;
+        // Jika blok reset baru berjalan ATAU yang dipilih nilai khusus
+        // (Unpaid/Upload Laporan), kolom laporan_status tidak ditulis
+        // (reset menang) supaya tidak muncul laporan kosong yang ber-status.
+        if ($request->has('laporan_status') && ! $laporanDiReset && ! $statusDariDropdownLaporan) {
+            $newLaporanStatus = $inputLaporan;
+            if ($newLaporanStatus !== $oldLaporanStatus) {
+                $laporanStatusChanged = true;
+                $updateData['laporan_status'] = $newLaporanStatus;
+                if ($newLaporanStatus === 'approved') {
+                    $updateData['laporan_admin_status'] = 'approved';
+                    if (empty($updateData['laporan_approved_at'] ?? $wfh->laporan_approved_at)) {
+                        $updateData['laporan_approved_at'] = now('Asia/Jakarta');
+                    }
+                } elseif ($newLaporanStatus === 'rejected') {
+                    $updateData['laporan_admin_status'] = 'rejected';
+                } elseif ($newLaporanStatus === 'pending_atasan') {
+                    // Pastikan ada atasan yang bisa memproses (anti nyangkut).
+                    $updateData['laporan_atasan_nik'] = $wfh->laporan_atasan_nik ?? $wfh->atasan_nik;
+                    $updateData['laporan_atasan_status'] = 'pending';
+                    $updateData['laporan_admin_status'] = 'pending';
+                } elseif ($newLaporanStatus === 'pending_admin') {
+                    $updateData['laporan_admin_status'] = 'pending';
+                } else {
+                    // Dikosongkan ("— Belum Ada Laporan"): reset rantai status laporan saja.
+                    $updateData['laporan_atasan_status'] = null;
+                    $updateData['laporan_admin_status'] = null;
+                    $updateData['laporan_approved_at'] = null;
+                }
             }
         }
 
@@ -564,6 +729,38 @@ class AdminPresensiController extends Controller
             }
             cache()->forget('pending_wfh_count');
             cache()->forget('pending_wfh_admin_count');
+        }
+
+        if ($laporanStatusChanged) {
+            $karyawanLaporan = \App\Models\Karyawan::where('nik', $wfh->nik)->first();
+            if ($karyawanLaporan) {
+                $tglWfhL = is_string($wfh->tgl_wfh) ? $wfh->tgl_wfh : $wfh->tgl_wfh->format('d M Y');
+                $laporanLabels = [
+                    'pending_atasan' => 'Persetujuan Laporan Atasan',
+                    'pending_admin' => 'Persetujuan Laporan HR',
+                    'approved' => 'Laporan Disetujui',
+                    'rejected' => 'Laporan Ditolak',
+                ];
+                $labelBaru = $newLaporanStatus ? ($laporanLabels[$newLaporanStatus] ?? $newLaporanStatus) : 'Belum Ada Laporan';
+                $pesanLaporan = 'Status laporan WFH tanggal ' . $tglWfhL . ' diubah oleh HR menjadi "' . $labelBaru . '".';
+                $notifLaporan = new \App\Notifications\WfhStatusChanged(
+                    $wfh,
+                    (string) ($oldLaporanStatus ?? ''),
+                    (string) ($newLaporanStatus ?? ''),
+                    $pesanLaporan
+                );
+                $karyawanLaporan->notify($notifLaporan);
+
+                app(\App\Services\Shared\WebPushService::class)->send(
+                    $wfh->nik,
+                    'Status Laporan WFH',
+                    $pesanLaporan,
+                    '/wfh',
+                    'wfh-laporan-status-' . $wfh->id
+                );
+            }
+            cache()->forget('pending_wfh_admin_count');
+            cache()->forget('pending_laporan_admin_count');
         }
 
         return redirect()->back()->with('success', 'Data WFH berhasil diperbarui');
