@@ -96,7 +96,40 @@
         value="{{ old('jatah_cuti', $karyawan?->jatah_cuti ?? 12) }}" placeholder="Jatah Cuti"
         min="0" max="12" required
         icon="calendar" :error="$errors->first('jatah_cuti')" />
-    <small class="text-slate-500 -mt-1 block mb-2">Jatah cuti tahunan (maksimal 12 hari).</small>
+    <small class="text-slate-500 -mt-1 block mb-2">Jatah cuti tahunan (maksimal 12 hari). Otomatis <b>12</b> saat
+        status cuti Aktif (masa kerja ≥ 1 tahun) dan <b>0</b> saat Belum Aktif — tetap bisa diubah manual.</small>
+
+    {{-- Tanggal Masuk --}}
+    <x-admin.input type="date" name="tanggal_masuk" id="tanggal_masuk"
+        value="{{ old('tanggal_masuk', $karyawan?->tanggal_masuk?->format('Y-m-d')) }}"
+        label="Tanggal Masuk" icon="calendar" :error="$errors->first('tanggal_masuk')" />
+
+    {{-- Tanggal Keluar --}}
+    <x-admin.input type="date" name="tanggal_keluar" id="tanggal_keluar"
+        value="{{ old('tanggal_keluar', $karyawan?->tanggal_keluar?->format('Y-m-d')) }}"
+        label="Tanggal Keluar" icon="log-out" :error="$errors->first('tanggal_keluar')" />
+    <small class="text-slate-500 -mt-1 block mb-2">Opsional — diisi bila karyawan sudah tidak bekerja.</small>
+
+    {{-- Tanggal Lahir --}}
+    <x-admin.input type="date" name="tanggal_lahir" id="tanggal_lahir"
+        value="{{ old('tanggal_lahir', $karyawan?->tanggal_lahir?->format('Y-m-d')) }}"
+        label="Tanggal Lahir" icon="cake" :error="$errors->first('tanggal_lahir')" />
+
+    {{-- Preview Masa Kerja & Status Cuti (otomatis) --}}
+    <div class="mb-2 grid grid-cols-2 gap-2">
+        <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Masa Kerja</div>
+            <div id="preview_masa_kerja" class="text-sm font-semibold text-slate-700">-</div>
+        </div>
+        <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Status Cuti</div>
+            <div id="preview_status_cuti" class="mt-0.5"><span
+                    class="inline-flex items-center rounded-full bg-slate-100 text-slate-500 text-[10px] px-2 py-0.5 font-medium">-</span>
+            </div>
+        </div>
+    </div>
+    <small class="text-slate-500 -mt-1 block mb-2">Masa kerja dihitung otomatis dari tanggal masuk & tanggal
+        keluar. Status cuti menjadi <b>Aktif</b> setelah masa kerja mencapai 1 tahun.</small>
 
     {{-- Upload Foto --}}
     <x-admin.image-crop name="foto" id="foto" currentImage="{{ $karyawan?->foto }}" />

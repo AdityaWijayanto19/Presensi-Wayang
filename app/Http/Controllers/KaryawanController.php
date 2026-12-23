@@ -91,6 +91,9 @@ class KaryawanController extends Controller
                 'no_hp' => $request->no_hp,
                 'foto' => $foto,
                 'jatah_cuti' => (int) $request->jatah_cuti,
+                'tanggal_masuk' => $request->tanggal_masuk ?: null,
+                'tanggal_keluar' => $request->tanggal_keluar ?: null,
+                'tanggal_lahir' => $request->tanggal_lahir ?: null,
                 'password' => Hash::make($request->password),
             ]);
         } catch (\Illuminate\Database\QueryException $e) {
@@ -168,6 +171,9 @@ class KaryawanController extends Controller
                 'no_hp' => $request->no_hp,
                 'foto' => $foto,
                 'jatah_cuti' => (int) $request->jatah_cuti,
+                'tanggal_masuk' => $request->tanggal_masuk ?: null,
+                'tanggal_keluar' => $request->tanggal_keluar ?: null,
+                'tanggal_lahir' => $request->tanggal_lahir ?: null,
             ];
 
             if (!empty($request->password)) {

@@ -165,20 +165,52 @@
                                     {{ $k->unitperusahaan->perusahaan ?? '' }}
                                 </td>
                                 <td class="px-2 py-1.5 text-xs">
-                                    <div class="flex flex-wrap gap-1">
-                                        @can('karyawan-edit')
-                                            <x-admin.button variant="edit" icon="square-pen" size="sm" href="#"
-                                                class="edit" nik="{{ $k->nik }}"
-                                                page="{{ request()->get('page', 1) }}" />
-                                        @endcan
-                                        @can('karyawan-delete')
-                                            <form action="/karyawan/{{ $k->nik }}/delete" method="POST"
-                                                class="inline">
-                                                @csrf
-                                                <x-admin.button variant="danger" icon="trash-2" size="sm"
-                                                    type="submit" class="delete-confirm" />
-                                            </form>
-                                        @endcan
+                                    <div x-data="{ open: false, posTop: 0, posLeft: 0 }"
+                                        @keydown.escape.window="open = false"
+                                        @click.outside="open = false">
+                                        <button type="button" x-ref="trigger"
+                                            @click="open = !open; if(open) { $nextTick(() => { const r = $refs.trigger.getBoundingClientRect(); posTop = r.bottom + 4; posLeft = r.right - 160; }) }"
+                                            class="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-slate-100 transition-colors text-slate-500 hover:text-slate-700">
+                                            <i data-lucide="ellipsis-vertical" style="width:14px;height:14px;"></i>
+                                        </button>
+                                        <div x-show="open" x-cloak x-ref="menu"
+                                            :style="`top: ${posTop}px; left: ${posLeft}px`"
+                                            x-transition:enter="transition ease-out duration-100"
+                                            x-transition:enter-start="opacity-0 scale-95"
+                                            x-transition:enter-end="opacity-100 scale-100"
+                                            x-transition:leave="transition ease-in duration-75"
+                                            x-transition:leave-start="opacity-100 scale-100"
+                                            x-transition:leave-end="opacity-0 scale-95"
+                                            class="fixed z-[999] w-40 bg-white rounded-lg shadow-lg border border-slate-200 py-1">
+                                            @can('karyawan-view')
+                                                <button type="button"
+                                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 detail-karyawan"
+                                                    data-nik="{{ $k->nik }}" @click="open = false">
+                                                    <i data-lucide="eye" style="width:12px;height:12px;"></i>
+                                                    Detail
+                                                </button>
+                                            @endcan
+                                            @can('karyawan-edit')
+                                                <button type="button"
+                                                    class="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 edit"
+                                                    nik="{{ $k->nik }}" page="{{ request()->get('page', 1) }}"
+                                                    @click="open = false">
+                                                    <i data-lucide="pencil" style="width:12px;height:12px;"></i>
+                                                    Edit
+                                                </button>
+                                            @endcan
+                                            @can('karyawan-delete')
+                                                <form action="/karyawan/{{ $k->nik }}/delete" method="POST"
+                                                    class="m-0">
+                                                    @csrf
+                                                    <button type="submit"
+                                                        class="w-full text-left px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 delete-confirm">
+                                                        <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
+                                                        Hapus
+                                                    </button>
+                                                </form>
+                                            @endcan
+                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -208,6 +240,77 @@
     <div id="formContainer"></div>
 </x-admin.modal>
 
+{{-- ================================================== --}}
+{{-- Modal Detail Karyawan --}}
+{{-- ================================================== --}}
+<x-admin.modal id="modal-detailkaryawan" title="Detail Karyawan">
+    <div class="flex items-center gap-3">
+        <div class="relative w-16 h-16 shrink-0">
+            <div id="detail_foto_placeholder"
+                class="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center">
+                <i data-lucide="user" style="width:24px;height:24px;"></i>
+            </div>
+            <img id="detail_foto" alt=""
+                class="w-16 h-16 rounded-xl object-cover border border-slate-200 absolute inset-0"
+                style="display:none;" onerror="this.style.display='none';">
+        </div>
+        <div class="min-w-0">
+            <div id="detail_nama" class="text-sm font-bold text-slate-800 truncate">-</div>
+            <div class="text-xs text-slate-500"><span id="detail_nik">-</span> &middot; <span
+                    id="detail_jabatan">-</span></div>
+            <div class="mt-1 flex items-center gap-1">
+                <span id="detail_status_cuti"></span>
+                <span id="detail_ultah" style="display:none;"
+                    class="inline-flex items-center rounded-full bg-pink-100 text-pink-700 text-[10px] px-2 py-0.5 font-medium">Ulang
+                    Tahun</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Posisi</div>
+            <div id="detail_posisi" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Unit / Perusahaan</div>
+            <div id="detail_unit" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Role Approved</div>
+            <div id="detail_role" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Atasan</div>
+            <div id="detail_atasan" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">No. HP</div>
+            <div id="detail_nohp" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Jatah Cuti</div>
+            <div id="detail_jatah" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Tanggal Masuk</div>
+            <div id="detail_masuk" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Tanggal Keluar</div>
+            <div id="detail_keluar" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Masa Kerja</div>
+            <div id="detail_masa" class="text-slate-700 font-medium">-</div>
+        </div>
+        <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Tanggal Lahir</div>
+            <div id="detail_lahir" class="text-slate-700 font-medium">-</div>
+        </div>
+    </div>
+</x-admin.modal>
+
 @endsection
 
 @php
@@ -225,6 +328,11 @@
                 'no_hp' => $k->no_hp,
                 'jatah_cuti' => $k->jatah_cuti,
                 'foto' => $k->foto,
+                'tanggal_masuk' => $k->tanggal_masuk?->format('Y-m-d'),
+                'tanggal_keluar' => $k->tanggal_keluar?->format('Y-m-d'),
+                'tanggal_lahir' => $k->tanggal_lahir?->format('Y-m-d'),
+                'masa_kerja' => $k->masa_kerja_karyawan,
+                'status_cuti' => $k->status_cuti,
                 'page' => request()->get('page', 1),
             ],
         )
@@ -280,14 +388,148 @@
         // =====================================================
         // Tambah Karyawan — clone form kosong
         // =====================================================
+        // Masa Kerja & Status Cuti (otomatis) — preview pada form tambah/edit
+        function hitungMasaKerjaJS(tglMasuk, tglKeluar) {
+            if (!tglMasuk) return { masa: '-', status: 'Belum Aktif' };
+            var mulai = new Date(tglMasuk + 'T00:00:00');
+            if (isNaN(mulai.getTime())) return { masa: '-', status: 'Belum Aktif' };
+            var akhir = tglKeluar ? new Date(tglKeluar + 'T00:00:00') : new Date();
+            if (isNaN(akhir.getTime())) akhir = new Date();
+            var y = akhir.getFullYear() - mulai.getFullYear();
+            var m = akhir.getMonth() - mulai.getMonth();
+            var d = akhir.getDate() - mulai.getDate();
+            if (d < 0) m -= 1;
+            if (m < 0) { y -= 1; m += 12; }
+            if (y < 0) return { masa: '-', status: 'Belum Aktif' };
+            var masa = (y > 0 && m > 0) ? (y + ' Tahun ' + m + ' Bulan')
+                : (y > 0 ? (y + ' Tahun') : (m + ' Bulan'));
+            return { masa: masa, status: y >= 1 ? 'Aktif' : 'Belum Aktif' };
+        }
+
+        function updateMasaKerjaPreview(form) {
+            if (!form) return;
+            var tglMasukEl = form.querySelector('[name="tanggal_masuk"]');
+            var tglKeluarEl = form.querySelector('[name="tanggal_keluar"]');
+            var hasil = hitungMasaKerjaJS(tglMasukEl ? tglMasukEl.value : '', tglKeluarEl ? tglKeluarEl.value : '');
+            var elMasa = form.querySelector('#preview_masa_kerja');
+            var elStatus = form.querySelector('#preview_status_cuti');
+            if (elMasa) elMasa.textContent = hasil.masa;
+            if (elStatus) {
+                var aktif = hasil.status === 'Aktif';
+                elStatus.innerHTML = '<span class="inline-flex items-center rounded-full ' +
+                    (aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') +
+                    ' text-[10px] px-2 py-0.5 font-medium">' + hasil.status + '</span>';
+            }
+        }
+
+        // Auto-fill jatah_cuti saat tanggal masuk/keluar diubah:
+        // Aktif (masa kerja >= 1 tahun) -> 12, Belum Aktif -> 0.
+        // Manual tetap menang sampai tanggal diubah lagi.
+        function autoFillJatahCuti(form) {
+            if (!form) return;
+            var tglMasukEl = form.querySelector('[name="tanggal_masuk"]');
+            var tglKeluarEl = form.querySelector('[name="tanggal_keluar"]');
+            var hasil = hitungMasaKerjaJS(tglMasukEl ? tglMasukEl.value : '', tglKeluarEl ? tglKeluarEl.value : '');
+            var jatahEl = form.querySelector('[name="jatah_cuti"]');
+            if (jatahEl) jatahEl.value = hasil.status === 'Aktif' ? 12 : 0;
+        }
+
+        formContainer.addEventListener('input', function(e) {
+            if (e.target.matches('[name="tanggal_masuk"], [name="tanggal_keluar"]')) {
+                updateMasaKerjaPreview(e.target.closest('form'));
+                autoFillJatahCuti(e.target.closest('form'));
+            }
+        });
+        formContainer.addEventListener('change', function(e) {
+            if (e.target.matches('[name="tanggal_masuk"], [name="tanggal_keluar"]')) {
+                updateMasaKerjaPreview(e.target.closest('form'));
+                autoFillJatahCuti(e.target.closest('form'));
+            }
+        });
+
         document.getElementById('btnTambahkaryawan').addEventListener('click', function() {
             formContainer.innerHTML = '';
             formContainer.appendChild(formTpl.content.cloneNode(true));
+            updateMasaKerjaPreview(formContainer.querySelector('form'));
             if (window.lucide) lucide.createIcons();
             openModal();
         });
 
         // =====================================================
+        // Detail Karyawan — modal info lengkap + foto
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('.detail-karyawan');
+            if (!btn) return;
+            e.preventDefault();
+
+            var k = karyawanData.find(function(item) {
+                return item.nik == btn.dataset.nik;
+            });
+            if (!k) return;
+
+            var fmtTanggal = function(tgl) {
+                if (!tgl) return '-';
+                var d = new Date(tgl + 'T00:00:00');
+                if (isNaN(d.getTime())) return tgl;
+                var bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                return d.getDate() + ' ' + bln[d.getMonth()] + ' ' + d.getFullYear();
+            };
+            var umur = null;
+            if (k.tanggal_lahir) {
+                var lahir = new Date(k.tanggal_lahir + 'T00:00:00');
+                if (!isNaN(lahir.getTime())) {
+                    var now = new Date();
+                    umur = now.getFullYear() - lahir.getFullYear();
+                    if (now.getMonth() < lahir.getMonth() ||
+                        (now.getMonth() === lahir.getMonth() && now.getDate() < lahir.getDate())) {
+                        umur -= 1;
+                    }
+                }
+            }
+
+            var img = document.getElementById('detail_foto');
+            if (k.foto) {
+                img.src = '{{ asset('storage/uploads/karyawan/') }}/' + k.foto;
+                img.style.display = '';
+            } else {
+                img.removeAttribute('src');
+                img.style.display = 'none';
+            }
+
+            document.getElementById('detail_nama').textContent = k.nama_lengkap || '-';
+            document.getElementById('detail_nik').textContent = k.nik || '-';
+            document.getElementById('detail_jabatan').textContent =
+                (k.jabatan || '-') + (k.posisi ? ' · ' + k.posisi : '');
+            document.getElementById('detail_posisi').textContent = k.posisi || '-';
+            document.getElementById('detail_unit').textContent = k.unit || '-';
+            document.getElementById('detail_role').textContent = k.role_approved || '-';
+            document.getElementById('detail_atasan').textContent = k.atasan_nama || '-';
+            document.getElementById('detail_nohp').textContent = k.no_hp || '-';
+            document.getElementById('detail_jatah').textContent = (k.jatah_cuti != null ? k.jatah_cuti : '-') + ' hari';
+            document.getElementById('detail_masuk').textContent = fmtTanggal(k.tanggal_masuk);
+            document.getElementById('detail_keluar').textContent = k.tanggal_keluar ? fmtTanggal(k.tanggal_keluar) : '-';
+            document.getElementById('detail_masa').textContent = k.masa_kerja || '-';
+            document.getElementById('detail_lahir').textContent =
+                fmtTanggal(k.tanggal_lahir) + (umur !== null && umur >= 0 ? ' (' + umur + ' th)' : '');
+
+            var aktif = k.status_cuti === 'Aktif';
+            document.getElementById('detail_status_cuti').innerHTML =
+                '<span class="inline-flex items-center rounded-full ' +
+                (aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') +
+                ' text-[10px] px-2 py-0.5 font-medium">' + (k.status_cuti || 'Belum Aktif') + '</span>';
+
+            // Badge "Ulang Tahun" bila bulan ini
+            var ultahEl = document.getElementById('detail_ultah');
+            var ultahBulanIni = false;
+            if (k.tanggal_lahir) {
+                var lahirBulan = new Date(k.tanggal_lahir + 'T00:00:00');
+                ultahBulanIni = !isNaN(lahirBulan.getTime()) && lahirBulan.getMonth() === new Date().getMonth();
+            }
+            ultahEl.style.display = ultahBulanIni ? '' : 'none';
+
+            window.dispatchEvent(new CustomEvent('open-modal-modal-detailkaryawan'));
+        });
+
         // Edit Karyawan — clone + populate dari JSON
         // =====================================================
         document.querySelector('tbody').addEventListener('click', function(e) {
@@ -315,6 +557,13 @@
             form.querySelector('[name="no_hp"]').value = k.no_hp;
             var jatahCutiInput = form.querySelector('[name="jatah_cuti"]');
             if (jatahCutiInput) jatahCutiInput.value = k.jatah_cuti ?? 12;
+            var tglMasukInput = form.querySelector('[name="tanggal_masuk"]');
+            if (tglMasukInput) tglMasukInput.value = k.tanggal_masuk || '';
+            var tglKeluarInput = form.querySelector('[name="tanggal_keluar"]');
+            if (tglKeluarInput) tglKeluarInput.value = k.tanggal_keluar || '';
+            var tglLahirInput = form.querySelector('[name="tanggal_lahir"]');
+            if (tglLahirInput) tglLahirInput.value = k.tanggal_lahir || '';
+            updateMasaKerjaPreview(form);
             form.querySelector('[name="password"]').placeholder = 'Kosongkan jika tidak diubah';
             form.querySelector('[name="password"]').removeAttribute('required');
 

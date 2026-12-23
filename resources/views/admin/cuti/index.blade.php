@@ -81,13 +81,12 @@
 
                 </form>
 
-                @if (($pendingCuti ?? 0) > 0)
-                    <div class="mt-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200">
-                        <i data-lucide="clock" class="text-amber-600" style="width:16px;height:16px;"></i>
-                        <span class="text-xs text-amber-800 font-medium">{{ $pendingCuti }} pengajuan cuti menunggu persetujuan Anda.</span>
-                        <a href="/panel/cuti?status=pending_admin" class="text-xs font-semibold text-amber-700 underline ml-auto">Lihat</a>
-                    </div>
-                @endif
+                <div id="cutiPendingBanner" class="mt-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200"
+                     style="{{ ($pendingCuti ?? 0) > 0 ? '' : 'display:none;' }}">
+                    <i data-lucide="clock" class="text-amber-600" style="width:16px;height:16px;"></i>
+                    <span class="text-xs text-amber-800 font-medium"><span id="cutiPendingCount">{{ $pendingCuti ?? 0 }}</span> pengajuan cuti menunggu persetujuan Anda.</span>
+                    <a href="/panel/cuti?status=pending_admin" class="text-xs font-semibold text-amber-700 underline ml-auto">Lihat</a>
+                </div>
 
                 {{-- ================================================== --}}
                 {{-- Tabel Data Cuti --}}
@@ -357,6 +356,108 @@
                     });
                 }
             });
+
+            // ==================================================
+            // Polling realtime tabel cuti (pola halaman Izin:
+            // cek ringan dulu, baru render baris jika ada perubahan)
+            // ==================================================
+            var lastCheck = new Date().toISOString();
+            var lastId = 0;
+
+            function getCurrentFilters() {
+                var params = new URLSearchParams(window.location.search);
+                var filters = {};
+                if (params.get('nama_karyawan')) filters.nama_karyawan = params.get('nama_karyawan');
+                if (params.get('unit')) filters.unit = params.get('unit');
+                if (params.get('status')) filters.status = params.get('status');
+                if (params.get('tanggal')) filters.tanggal = params.get('tanggal');
+                if (params.get('page')) filters.page = params.get('page');
+                return filters;
+            }
+
+            function fetchTableData() {
+                var qs = new URLSearchParams(getCurrentFilters()).toString();
+                fetch('/api/realtime/admin/cuti-data' + (qs ? '?' + qs : ''), {
+                        credentials: 'same-origin'
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        var tbody = document.getElementById('cutiTableBody');
+                        var pagination = document.getElementById('cutiPagination');
+                        if (tbody && data.html) tbody.innerHTML = data.html;
+                        if (pagination && data.pagination) pagination.innerHTML = data.pagination;
+                        if (window.lucide) lucide.createIcons();
+                    }).catch(function() {});
+            }
+
+            function renderCutiPendingBanner(jumlah) {
+                var banner = document.getElementById('cutiPendingBanner');
+                if (!banner) return;
+                var countEl = document.getElementById('cutiPendingCount');
+                if (jumlah > 0) {
+                    if (countEl) countEl.textContent = jumlah;
+                    banner.style.display = '';
+                } else {
+                    banner.style.display = 'none';
+                }
+            }
+
+            var cutiPollInterval = 5000;
+
+            function pollCutiData() {
+                fetch('/api/realtime/admin/cuti-check?last_check=' + encodeURIComponent(lastCheck)
+                        + '&last_id=' + encodeURIComponent(lastId), {
+                        credentials: 'same-origin'
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(check) {
+                        if (check.updated_data || check.new_data) {
+                            lastCheck = new Date().toISOString();
+                            fetchTableData();
+                        }
+                        if (typeof check.latest_id !== 'undefined' && check.latest_id) {
+                            lastId = check.latest_id;
+                        }
+                        if (typeof check.pending_admin !== 'undefined') {
+                            renderCutiPendingBanner(check.pending_admin);
+                        }
+                        cutiPollInterval = 5000;
+                    }).catch(function() {
+                        cutiPollInterval = Math.min(cutiPollInterval * 2, 30000);
+                    });
+            }
+
+            function startCutiPoll() {
+                setTimeout(function() {
+                    pollCutiData();
+                    startCutiPoll();
+                }, cutiPollInterval);
+            }
+            pollCutiData();
+            startCutiPoll();
+
+            // Pagination via AJAX (tanpa reload halaman)
+            var cutiPagination = document.getElementById('cutiPagination');
+            if (cutiPagination) {
+                cutiPagination.addEventListener('click', function(e) {
+                    var link = e.target.closest('a');
+                    if (!link) return;
+                    e.preventDefault();
+                    var apiUrl = link.href.replace('/panel/cuti', '/api/realtime/admin/cuti-data');
+                    fetch(apiUrl, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin'
+                        })
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            var tbody = document.getElementById('cutiTableBody');
+                            var pagination = document.getElementById('cutiPagination');
+                            if (tbody && data.html) tbody.innerHTML = data.html;
+                            if (pagination && data.pagination) pagination.innerHTML = data.pagination;
+                            if (window.lucide) lucide.createIcons();
+                        }).catch(function() {});
+                });
+            }
 
             if (window.lucide) lucide.createIcons();
         });

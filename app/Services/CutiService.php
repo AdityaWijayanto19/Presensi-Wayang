@@ -49,8 +49,10 @@ class CutiService
                 return ['success' => false, 'message' => 'Data karyawan tidak ditemukan.'];
             }
 
-            // Kuota dihitung hanya dari cuti yang sudah disetujui.
-            $terpakai = (int) $karyawanLocked->cuti()->approved()->sum('durasi_hari');
+            // Kuota dihitung hanya dari cuti yang sudah disetujui, pada tahun
+            // kalender yang sama dengan tanggal cuti (kuota tahunan — otomatis
+            // reset setiap tahun baru, sisa tahun lalu hangus).
+            $terpakai = $karyawanLocked->cutiTerpakaiTahun(self::tahunCuti($tanggalCuti));
             $sisa = max(0, (int) $karyawanLocked->jatah_cuti - $terpakai);
 
             if ($durasi > $sisa) {
@@ -129,7 +131,7 @@ class CutiService
                 return ['success' => false, 'message' => 'Data karyawan tidak ditemukan.'];
             }
 
-            $terpakai = (int) $karyawanLocked->cuti()->approved()->sum('durasi_hari');
+            $terpakai = $karyawanLocked->cutiTerpakaiTahun(self::tahunCuti($tanggalCuti));
             $sisa = max(0, (int) $karyawanLocked->jatah_cuti - $terpakai);
 
             if ($durasi > $sisa) {
@@ -229,6 +231,7 @@ class CutiService
             }
 
             Log::info('uploadBuktiCuti SUCCESS', ['id' => $cuti->id, 'nik' => $cuti->nik, 'status' => CutiStatus::PendingAdmin->value]);
+            cache()->forget('pending_cuti_admin_count');
             $this->notifySuperAdmins($cuti, $karyawan->fresh());
 
             return [
@@ -287,8 +290,12 @@ class CutiService
                 return ['success' => false, 'message' => 'Data karyawan tidak ditemukan.'];
             }
 
-            // Re-validasi kuota saat approve untuk mencegah over-book.
-            $terpakaiLain = (int) $karyawanLocked->cuti()->approved()->where('id', '!=', $cuti->id)->sum('durasi_hari');
+            // Re-validasi kuota saat approve untuk mencegah over-book
+            // (dihitung per tahun kalender dari tanggal cuti yang bersangkutan).
+            $terpakaiLain = $karyawanLocked->cutiTerpakaiTahun(
+                self::tahunCuti((array) $cuti->tanggal_cuti),
+                $cuti->id
+            );
             $jatah = (int) $karyawanLocked->jatah_cuti;
 
             if ($terpakaiLain + $cuti->durasi_hari > $jatah) {
@@ -312,6 +319,7 @@ class CutiService
             DB::commit();
 
             Log::info('approveCuti SUCCESS', ['id' => $cuti->id, 'nik' => $cuti->nik, 'durasi' => $cuti->durasi_hari]);
+            cache()->forget('pending_cuti_admin_count');
             $this->notifyKaryawan($cuti, 'approved');
 
             return ['success' => true, 'message' => 'Pengajuan cuti disetujui. Kuota cuti karyawan telah dikurangi.'];
@@ -361,6 +369,7 @@ class CutiService
             DB::commit();
 
             Log::info('rejectCuti SUCCESS', ['id' => $cuti->id, 'nik' => $cuti->nik, 'reason' => $rejectedReason]);
+            cache()->forget('pending_cuti_admin_count');
             $this->notifyKaryawan($cuti, 'rejected');
 
             return [
@@ -448,10 +457,12 @@ class CutiService
                 return ['success' => false, 'message' => 'Data karyawan tidak ditemukan.'];
             }
 
-            // Hanya record approved yang mengurangi kuota.
-            $terpakaiLain = (int) $karyawanLocked->cuti()->approved()
-                ->where('id', '!=', $cuti->id)
-                ->sum('durasi_hari');
+            // Hanya record approved yang mengurangi kuota, pada tahun kalender
+            // tanggal cuti yang bersangkutan.
+            $terpakaiLain = $karyawanLocked->cutiTerpakaiTahun(
+                self::tahunCuti($tanggalCuti),
+                $cuti->id
+            );
             $jatah = (int) $karyawanLocked->jatah_cuti;
 
             if ($terpakaiLain + $durasi > $jatah) {
@@ -518,6 +529,7 @@ class CutiService
             DB::commit();
 
             Log::info('deleteCuti SUCCESS', ['id' => $id, 'nik' => $cuti->nik]);
+            cache()->forget('pending_cuti_admin_count');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('deleteCuti failed: '.$e->getMessage());
@@ -537,7 +549,24 @@ class CutiService
      */
     public static function sisaKuota(Karyawan $karyawan): int
     {
-        return max(0, (int) $karyawan->jatah_cuti - (int) $karyawan->cuti()->approved()->sum('durasi_hari'));
+        // Kuota tahunan: terpakai dihitung untuk tahun berjalan saja.
+        return max(0, (int) $karyawan->jatah_cuti - $karyawan->cutiTerpakaiTahun());
+    }
+
+    /**
+     * Tahun (YYYY) dari daftar tanggal cuti — dipakai agar pengecekan kuota
+     * mengarah ke tahun yang tepat (mis. pengajuan Des 2026 yang diproses pada
+     * Jan 2027 tetap dihitung ke kuota tahun 2026).
+     */
+    private static function tahunCuti(array $tanggalCuti): int
+    {
+        foreach ($tanggalCuti as $tgl) {
+            if (preg_match('/^(\d{4})-/', (string) $tgl, $m)) {
+                return (int) $m[1];
+            }
+        }
+
+        return (int) now('Asia/Jakarta')->year;
     }
 
     /**

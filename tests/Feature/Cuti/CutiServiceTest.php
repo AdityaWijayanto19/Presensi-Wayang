@@ -267,6 +267,10 @@ class CutiServiceTest extends TestCase
     {
         Storage::fake('public');
 
+        // Bekukan waktu di tengah tahun agar seluruh tanggal skenario berada
+        // pada tahun kalender yang sama (kuota cuti kini dihitung per tahun).
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-06-15 10:00:00', 'Asia/Jakarta'));
+
         // Pending dibuat saat kuota masih cukup (jatah 12) — skenario race.
         $cuti = $this->createPendingCuti();
 
@@ -286,6 +290,8 @@ class CutiServiceTest extends TestCase
         ]);
 
         $result = $this->service->approveCuti($cuti->id, 1);
+
+        \Carbon\Carbon::setTestNow();
 
         $this->assertFalse($result['success']);
         $this->assertEquals(CutiStatus::PendingAdmin, $cuti->fresh()->status);

@@ -24,13 +24,16 @@ class UpdateKaryawanRequest extends FormRequest
             'role_approved' => 'nullable|in:Staff,SPV,Manager,GM,Direktur',
             'atasan_nik' => 'nullable|exists:karyawans,nik',
             'jatah_cuti' => 'required|integer|min:0|max:12',
+            'tanggal_masuk' => 'nullable|date',
+            'tanggal_keluar' => 'nullable|date|after_or_equal:tanggal_masuk',
+            'tanggal_lahir' => 'nullable|date|before:today',
         ];
 
         $nik = $this->route('nik');
         if ($nik) {
-            $terpakai = (int) \App\Models\Cuti::where('nik', $nik)
-                ->approved()
-                ->sum('durasi_hari');
+            $karyawanLama = \App\Models\Karyawan::find($nik);
+            // Kuota tahunan: yang dibandingkan adalah cuti terpakai tahun berjalan.
+            $terpakai = $karyawanLama ? (int) $karyawanLama->cutiTerpakaiTahun() : 0;
             if ($terpakai > 0) {
                 $rules['jatah_cuti'] .= '|gte:' . $terpakai;
             }
@@ -64,6 +67,11 @@ class UpdateKaryawanRequest extends FormRequest
             'jatah_cuti.min' => 'Jatah cuti minimal 0 hari.',
             'jatah_cuti.max' => 'Jatah cuti maksimal 12 hari.',
             'jatah_cuti.gte' => 'Jatah cuti tidak boleh kurang dari cuti yang sudah terpakai (:value hari).',
+            'tanggal_masuk.date' => 'Format tanggal masuk tidak valid.',
+            'tanggal_keluar.date' => 'Format tanggal keluar tidak valid.',
+            'tanggal_keluar.after_or_equal' => 'Tanggal keluar tidak boleh sebelum tanggal masuk.',
+            'tanggal_lahir.date' => 'Format tanggal lahir tidak valid.',
+            'tanggal_lahir.before' => 'Tanggal lahir harus sebelum hari ini.',
         ];
     }
 
@@ -80,6 +88,9 @@ class UpdateKaryawanRequest extends FormRequest
             'role_approved' => 'Role Approved',
             'atasan_nik' => 'Atasan',
             'jatah_cuti' => 'Jatah Cuti',
+            'tanggal_masuk' => 'Tanggal Masuk',
+            'tanggal_keluar' => 'Tanggal Keluar',
+            'tanggal_lahir' => 'Tanggal Lahir',
         ];
     }
 }

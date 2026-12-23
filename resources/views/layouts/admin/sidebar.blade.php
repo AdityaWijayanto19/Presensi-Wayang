@@ -159,6 +159,8 @@
                 <i data-lucide="palmtree" style="width:16px;height:16px;"></i>
             </span>
             <span>Data Cuti Karyawan</span>
+            <span id="adminCutiBadge" class="ml-auto inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-red-500 text-white text-[10px] font-bold"
+                  style="{{ ($pendingCutiAdminCount ?? 0) > 0 ? '' : 'display:none;' }}">{{ $pendingCutiAdminCount ?? 0 }}</span>
         </a>
         @endcan
 

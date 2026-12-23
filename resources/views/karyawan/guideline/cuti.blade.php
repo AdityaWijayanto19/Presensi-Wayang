@@ -195,7 +195,7 @@
                             <tbody class="divide-y divide-[#f0ece8]">
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Sisa kuota</td>
-                                    <td class="text-[12.5px] font-semibold text-[#1c1917] py-2.5">max(0, jatah − total <b>disetujui</b>)</td>
+                                    <td class="text-[12.5px] font-semibold text-[#1c1917] py-2.5">max(0, jatah − total <b>disetujui tahun berjalan</b>)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-[12.5px] text-[#57534e] py-2.5 pr-3">Draft &amp; menunggu persetujuan</td>
@@ -228,7 +228,8 @@
                     <div class="bg-violet-50 border border-violet-200 rounded-xl p-3 mt-3 flex gap-2.5">
                         <i data-lucide="calculator" class="text-violet-600 shrink-0 mt-0.5" style="width:16px;height:18px;"></i>
                         <p class="text-[12px] leading-relaxed text-violet-900">
-                            <b>Contoh:</b> jatah 12, sudah <b>disetujui</b> 2 + 3 hari → sisa 7.
+                            <b>Contoh:</b> jatah 12, sudah <b>disetujui</b> 2 + 3 hari → sisa 7. Kuota dihitung
+                            <b>per tahun kalender</b> — otomatis reset setiap 1 Januari, sisa tahun lalu hangus.
                             Pengajuan berikutnya maksimal <b>min(3, 7) = 3</b> hari.
                             Sisa dihitung dari <b>seluruh riwayat yang disetujui</b> (bukan reset otomatis tiap tahun).
                         </p>
@@ -424,7 +425,7 @@
                         <div class="flex items-start gap-2.5 bg-stone-50 border border-stone-200 rounded-xl p-3">
                             <i data-lucide="layout-dashboard" class="text-coklat shrink-0 mt-0.5" style="width:16px;height:16px;"></i>
                             <div class="text-[12.5px] text-[#57534e] leading-relaxed">
-                                <b>Dashboard admin:</b> kartu "Cuti Hari Ini", chart penggunaan cuti,
+                                <b>Dashboard admin:</b> kartu "Cuti Hari Ini", metrik "Kontrak Habis Bulan Ini",
                                 serta feed 5 cuti terbaru — semua dari data yang sudah <b>disetujui</b>.
                             </div>
                         </div>

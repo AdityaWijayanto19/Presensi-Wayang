@@ -19,6 +19,7 @@ class RealtimeController extends Controller
         $pendingLembur = \App\Models\Lembur::where('status', 'pending_admin')->count();
         $pendingLaporanLembur = \App\Models\Lembur::where('laporan_status', 'pending_admin')->count();
         $pendingIzin = \App\Models\Izin::where('status', 'pending_admin')->count();
+        $pendingCuti = \App\Models\Cuti::where('status', \App\Enums\CutiStatus::PendingAdmin->value)->count();
 
         $payload = [
             'pending_wfh' => $pendingWfh,
@@ -26,7 +27,8 @@ class RealtimeController extends Controller
             'pending_lembur' => $pendingLembur,
             'pending_laporan_lembur' => $pendingLaporanLembur,
             'pending_izin' => $pendingIzin,
-            'total_pending' => $pendingWfh + $pendingLaporan + $pendingLembur + $pendingLaporanLembur + $pendingIzin,
+            'pending_cuti' => $pendingCuti,
+            'total_pending' => $pendingWfh + $pendingLaporan + $pendingLembur + $pendingLaporanLembur + $pendingIzin + $pendingCuti,
         ];
 
         // Angka chip "state approval" di halaman panel — hanya dihitung saat diminta
@@ -212,6 +214,44 @@ class RealtimeController extends Controller
             'html' => $html,
             'pagination' => $pagination,
             'total' => $dataizin->total(),
+        ]);
+    }
+
+    /**
+     * Pemeriksaan ringan untuk polling tabel cuti (tanpa render baris):
+     * apakah ada data baru/berubah sejak pemeriksaan terakhir.
+     */
+    public function adminCutiCheck(Request $request)
+    {
+        $lastId = is_numeric($request->last_id) ? (int) $request->last_id : 0;
+        $lastCheck = $request->last_check
+            ? \Carbon\Carbon::parse($request->last_check)->tz('Asia/Jakarta')->subSecond()
+            : now('Asia/Jakarta')->subSeconds(10);
+
+        $stats = \App\Models\Cuti::selectRaw('
+            MAX(id) as latest_id,
+            SUM(CASE WHEN id > ? THEN 1 ELSE 0 END) as new_count,
+            SUM(CASE WHEN dikirim_tanggal > ? OR updated_at > ? THEN 1 ELSE 0 END) as updated_count
+        ')->setBindings([$lastId, $lastCheck, $lastCheck])->first();
+
+        return response()->json([
+            'new_data' => ($stats->new_count ?? 0) > 0,
+            'updated_data' => ($stats->updated_count ?? 0) > 0,
+            'latest_id' => $stats->latest_id ?? 0,
+            'pending_admin' => (int) \App\Models\Cuti::where('status', \App\Enums\CutiStatus::PendingAdmin->value)->count(),
+        ]);
+    }
+
+    public function adminCutiData(Request $request)
+    {
+        $datacuti = app(\App\Services\CutiService::class)->getDataCutiAdmin($request);
+        $html = view('admin.cuti._rows', compact('datacuti'))->render();
+        $pagination = $datacuti->setPath('/panel/cuti')->appends($request->query())->links()->render();
+
+        return response()->json([
+            'html' => $html,
+            'pagination' => $pagination,
+            'total' => $datacuti->total(),
         ]);
     }
 

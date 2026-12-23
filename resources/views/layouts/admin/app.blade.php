@@ -246,6 +246,16 @@
                                 badgeIzin.style.display = 'none';
                             }
                         }
+                        var badgeCuti = document.getElementById('adminCutiBadge');
+                        var totalCuti = data.pending_cuti || 0;
+                        if (badgeCuti) {
+                            if (totalCuti > 0) {
+                                badgeCuti.textContent = totalCuti;
+                                badgeCuti.style.display = 'inline-flex';
+                            } else {
+                                badgeCuti.style.display = 'none';
+                            }
+                        }
 
                         // Update angka chip "state approval" (jika halaman memilikinya)
                         if (data.state_counts) {

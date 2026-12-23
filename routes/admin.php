@@ -150,3 +150,5 @@ Route::get('/api/realtime/admin/lembur-check', [RealtimeController::class, 'admi
 Route::get('/api/realtime/admin/lembur-data', [RealtimeController::class, 'adminLemburData'])->middleware('permission:lembur-view,user');
 Route::get('/api/realtime/admin/izin-check', [RealtimeController::class, 'adminIzinCheck'])->middleware('permission:izin-view,user');
 Route::get('/api/realtime/admin/izin-data', [RealtimeController::class, 'adminIzinData'])->middleware('permission:izin-view,user');
+Route::get('/api/realtime/admin/cuti-check', [RealtimeController::class, 'adminCutiCheck'])->middleware('permission:cuti-view,user');
+Route::get('/api/realtime/admin/cuti-data', [RealtimeController::class, 'adminCutiData'])->middleware('permission:cuti-view,user');

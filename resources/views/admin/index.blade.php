@@ -212,26 +212,33 @@
 
         <x-admin.card>
             <div class="p-3">
-                <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Penggunaan Cuti
-                    {{ now('Asia/Jakarta')->year }}</div>
-                <div class="text-xs text-slate-500 mb-2">Terpakai vs sisa jatah seluruh karyawan</div>
-                <div class="h-44">
-                    <canvas id="chartCuti"></canvas>
+                <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Kontrak Habis
+                    {{ now('Asia/Jakarta')->translatedFormat('F Y') }}</div>
+                <div class="text-xs text-slate-500 mb-2">Karyawan dengan tanggal keluar di bulan ini</div>
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="text-2xl font-bold text-rose-600">{{ $kontrakHabisBulanIni->count() }}</div>
+                    <div class="text-[11px] text-slate-500">karyawan</div>
                 </div>
-                <div class="mt-2 grid grid-cols-3 gap-1 text-center">
-                    <div class="rounded bg-purple-50 py-1.5">
-                        <div class="text-sm font-bold text-purple-600">{{ $cutiTerpakaiTahun }}</div>
-                        <div class="text-[10px] text-slate-400">Terpakai</div>
+                @if ($kontrakHabisBulanIni->count() > 0)
+                    <div class="space-y-1 max-h-28 overflow-y-auto">
+                        @foreach ($kontrakHabisBulanIni as $kk)
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="truncate text-slate-700">{{ $kk->nama_lengkap }}</span>
+                                <span
+                                    class="ml-2 shrink-0 inline-flex items-center rounded-full bg-rose-100 text-rose-700 px-1.5 py-0.5 text-[9px] font-semibold">
+                                    {{ $kk->tanggal_keluar->format('d M') }}
+                                </span>
+                            </div>
+                        @endforeach
                     </div>
-                    <div class="rounded bg-slate-100 py-1.5">
-                        <div class="text-sm font-bold text-slate-600">{{ $cutiSisaTahun }}</div>
-                        <div class="text-[10px] text-slate-400">Sisa</div>
-                    </div>
-                    <div class="rounded bg-slate-800 py-1.5">
-                        <div class="text-sm font-bold text-white">{{ $totalJatahCuti }}</div>
-                        <div class="text-[10px] text-slate-300">Total Jatah</div>
-                    </div>
+                @else
+                    <div class="text-[11px] text-slate-400">Tidak ada kontrak yang berakhir bulan ini.</div>
+                @endif
+                <div class="h-24 mt-2">
+                    <canvas id="chartKontrak"></canvas>
                 </div>
+                <div class="text-[10px] text-slate-400 text-center mt-1">Jumlah tanggal keluar per bulan
+                    ({{ now('Asia/Jakarta')->year }})</div>
             </div>
         </x-admin.card>
 
@@ -278,8 +285,8 @@
 
     </div>
 
-    {{-- BOTTOM ROW: Cuti hari ini + Pengajuan terbaru --}}
-    <div class="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
+    {{-- BOTTOM ROW: Cuti hari ini + Ulang tahun + Pengajuan terbaru --}}
+    <div class="mt-3 grid grid-cols-1 lg:grid-cols-4 gap-3">
 
         {{-- CUTI HARI INI --}}
         <x-admin.card>
@@ -309,6 +316,45 @@
                         <i data-lucide="palmtree" style="width:24px;height:24px;"
                             class="text-slate-300 mx-auto mb-1.5"></i>
                         <div class="text-xs text-slate-400">Tidak ada karyawan cuti hari ini</div>
+                    </div>
+                @endforelse
+            </div>
+        </x-admin.card>
+
+        {{-- ULANG TAHUN BULAN INI --}}
+        <x-admin.card>
+            <div class="p-3">
+                <div class="flex items-center justify-between mb-1">
+                    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Ulang Tahun
+                        {{ now('Asia/Jakarta')->translatedFormat('F Y') }}</div>
+                    <span class="text-[11px] text-slate-400">{{ $ulangTahunBulanIni->count() }} karyawan</span>
+                </div>
+                @forelse ($ulangTahunBulanIni as $ub)
+                    @php
+                        $ultahHariIni = $ub->tanggal_lahir->format('m-d') === now('Asia/Jakarta')->format('m-d');
+                    @endphp
+                    <div class="flex items-center gap-2 py-1.5 border-b border-slate-100 last:border-0 {{ $ultahHariIni ? 'bg-pink-50 rounded px-1.5' : '' }}">
+                        <div
+                            class="flex-shrink-0 w-7 h-7 rounded-full {{ $ultahHariIni ? 'bg-pink-100 text-pink-700' : 'bg-slate-100 text-slate-600' }} text-[10px] font-bold flex items-center justify-center">
+                            {{ $inisial($ub->nama_lengkap) }}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-medium {{ $ultahHariIni ? 'text-pink-700' : 'text-slate-800' }} truncate">
+                                {{ $ub->nama_lengkap }}
+                                @if ($ultahHariIni)
+                                    <span class="ml-1 text-[9px] font-bold text-pink-600">HARI INI</span>
+                                @endif
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate">
+                                {{ $ub->tanggal_lahir->format('d M') }} &middot;
+                                umur {{ now('Asia/Jakarta')->year - (int) $ub->tanggal_lahir->format('Y') }} th</div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-8 text-center">
+                        <i data-lucide="cake" style="width:24px;height:24px;"
+                            class="text-slate-300 mx-auto mb-1.5"></i>
+                        <div class="text-xs text-slate-400">Tidak ada ulang tahun bulan ini</div>
                     </div>
                 @endforelse
             </div>
@@ -421,25 +467,41 @@
                 });
             }
 
-            // 2) Penggunaan cuti
-            var elCuti = document.getElementById('chartCuti');
-            if (elCuti) {
-                new Chart(elCuti, {
-                    type: 'doughnut',
+            // 2) Kontrak habis per bulan (tanggal_keluar, tahun berjalan)
+            var elKontrak = document.getElementById('chartKontrak');
+            if (elKontrak) {
+                var bulanLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                var kontrakValues = @json(collect(range(1, 12))->map(fn ($m) => (int) ($kontrakHabisPerBulan[$m] ?? 0))->values());
+                var bulanIni = {{ now('Asia/Jakarta')->month }};
+                new Chart(elKontrak, {
+                    type: 'bar',
                     data: {
-                        labels: ['Terpakai', 'Sisa'],
+                        labels: bulanLabels,
                         datasets: [{
-                            data: [{{ $cutiTerpakaiTahun }}, {{ $cutiSisaTahun }}],
-                            backgroundColor: ['#8b5cf6', '#e2e8f0'],
-                            borderWidth: 0,
-                            hoverOffset: 4
+                            label: 'Kontrak Habis',
+                            data: kontrakValues,
+                            backgroundColor: bulanLabels.map(function(_, i) {
+                                return (i + 1) === bulanIni ? '#f43f5e' : '#cbd5e1';
+                            }),
+                            borderRadius: 3,
+                            maxBarThickness: 12
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        cutout: '68%',
-                        plugins: { legend: legendOpts }
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: { precision: 0, color: '#94a3b8' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#94a3b8', font: { size: 9 } }
+                            }
+                        }
                     }
                 });
             }

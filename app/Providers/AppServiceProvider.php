@@ -75,6 +75,15 @@ class AppServiceProvider extends ServiceProvider
                 }
             });
             $view->with('pendingIzinAdminCount', $pendingIzinAdmin);
+
+            $pendingCutiAdmin = cache()->remember('pending_cuti_admin_count', 30, function () {
+                try {
+                    return DB::table('cutis')->where('status', 'pending_admin')->count();
+                } catch (\Exception $e) {
+                    return 0;
+                }
+            });
+            $view->with('pendingCutiAdminCount', $pendingCutiAdmin);
         });
 
         View::composer('layouts.admin.tabler', function ($view) {

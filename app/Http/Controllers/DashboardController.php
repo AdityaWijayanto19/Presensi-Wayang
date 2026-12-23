@@ -106,17 +106,26 @@ class DashboardController extends Controller
                 'jml' => (int) $row->jml,
             ]);
 
-        // ── Chart: penggunaan cuti tahun ini (hanya yang approved) ─────
-        $totalJatahCuti = (int) Karyawan::sum('jatah_cuti');
-        $cutiTerpakaiTahun = 0;
-        foreach (Cuti::approved()->get() as $cuti) {
-            foreach ((array) $cuti->tanggal_cuti as $tglCuti) {
-                if (str_starts_with((string) $tglCuti, $tahunini.'-')) {
-                    $cutiTerpakaiTahun++;
-                }
-            }
-        }
-        $cutiSisaTahun = max(0, $totalJatahCuti - $cutiTerpakaiTahun);
+        // ── Chart: metrik kontrak (tanggal_keluar) bulan ini + ulang tahun bulan ini ─────
+        $awalBulan = now('Asia/Jakarta')->startOfMonth()->toDateString();
+        $akhirBulan = now('Asia/Jakarta')->endOfMonth()->toDateString();
+        $kontrakHabisBulanIni = \App\Models\Karyawan::whereNotNull('tanggal_keluar')
+            ->whereDate('tanggal_keluar', '>=', $awalBulan)
+            ->whereDate('tanggal_keluar', '<=', $akhirBulan)
+            ->orderBy('tanggal_keluar')
+            ->get(['nik', 'nama_lengkap', 'tanggal_keluar']);
+        $kontrakHabisPerBulan = \App\Models\Karyawan::whereNotNull('tanggal_keluar')
+            ->whereYear('tanggal_keluar', now('Asia/Jakarta')->year)
+            ->get(['tanggal_keluar'])
+            ->groupBy(fn ($k) => (int) $k->tanggal_keluar->format('n'))
+            ->map(fn ($g) => $g->count());
+
+        // Ulang tahun bulan ini (tanggal_lahir di bulan berjalan)
+        $ulangTahunBulanIni = \App\Models\Karyawan::whereNotNull('tanggal_lahir')
+            ->whereMonth('tanggal_lahir', now('Asia/Jakarta')->month)
+            ->get(['nik', 'nama_lengkap', 'tanggal_lahir'])
+            ->sortBy(fn ($k) => $k->tanggal_lahir->format('m-d'))
+            ->values();
 
         // ── Chart: status pengajuan bulan ini (WFH / Lembur / Izin) ──
         $collapseStatus = function ($rows) {
@@ -256,7 +265,7 @@ class DashboardController extends Controller
             'pendingLemburAdmin', 'pendingLaporanLemburAdmin', 'pendingIzinAdmin', 'pendingCutiAdmin',
             'tanggalIndo', 'sapaan',
             'labels7', 'hadir7', 'telat7',
-            'unitChart', 'totalJatahCuti', 'cutiTerpakaiTahun', 'cutiSisaTahun',
+            'unitChart', 'kontrakHabisBulanIni', 'kontrakHabisPerBulan', 'ulangTahunBulanIni',
             'statusChart', 'pengajuanTerbaru'
         ));
     }

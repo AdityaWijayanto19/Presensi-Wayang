@@ -207,7 +207,13 @@ class KaryawanValidationTest extends TestCase
             'status' => \App\Enums\CutiStatus::Approved,
             'admin_status' => 'approved',
             'durasi_hari' => 5,
-            'tanggal_cuti' => [now()->format('Y-m-d')],
+            'tanggal_cuti' => [
+                now()->format('Y-m-d'),
+                now()->addDays(1)->format('Y-m-d'),
+                now()->addDays(2)->format('Y-m-d'),
+                now()->addDays(3)->format('Y-m-d'),
+                now()->addDays(4)->format('Y-m-d'),
+            ],
             'approved_at' => now(),
             'dikirim_tanggal' => now(),
         ]);
