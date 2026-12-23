@@ -66,11 +66,11 @@ Route::post('/getpresensi', [AdminPresensiController::class, 'getpresensi'])->mi
 Route::post('/tampilkanpetamasuk', [AdminPresensiController::class, 'tampilkanpetamasuk'])->middleware('permission:monitoring-view,user');
 Route::post('/tampilkanpetapulang', [AdminPresensiController::class, 'tampilkanpetapulang'])->middleware('permission:monitoring-view,user');
 
-// Laporan
-Route::get('/panel/laporan', [AdminPresensiController::class, 'laporan'])->middleware('permission:laporan-view,user');
+// Laporan (form ada di halaman Monitoring Presensi — accordion "Cetak Laporan Presensi")
 Route::post('/getkaryawanbyunit', [AdminPresensiController::class, 'getkaryawanbyunit'])->middleware('permission:laporan-view|lembur-view,user');
 Route::post('/presensi/cetaklaporan', [AdminPresensiController::class, 'cetaklaporan'])->middleware('permission:laporan-view,user');
 Route::post('/presensi/previewlaporan', [AdminPresensiController::class, 'previewLaporan'])->middleware('permission:laporan-view,user');
+Route::post('/presensi/cetaklaporan-excel', [AdminPresensiController::class, 'cetakLaporanExcel'])->middleware('permission:laporan-view,user');
 
 // Data izin
 Route::get('/panel/izin', [AdminPresensiController::class, 'dataizin'])->middleware('permission:izin-view,user');

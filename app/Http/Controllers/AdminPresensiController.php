@@ -32,8 +32,9 @@ class AdminPresensiController extends Controller
         $unitperusahaan = MonitoringService::getUnitPerusahaan();
         $datakaryawan = \App\Models\Karyawan::orderBy('nama_lengkap')->get(['nik', 'nama_lengkap', 'unit']);
         $jamMasukMap = MonitoringService::getJamMasukMap();
+        $namabulan = LaporanService::NAMA_BULAN;
 
-        return view('admin.presensi.index', compact('unitperusahaan', 'datakaryawan', 'jamMasukMap'));
+        return view('admin.presensi.index', compact('unitperusahaan', 'datakaryawan', 'jamMasukMap', 'namabulan'));
     }
 
     /**
@@ -88,12 +89,6 @@ class AdminPresensiController extends Controller
         return view('partials.showmapout', compact('presensi'));
     }
 
-    public function laporan()
-    {
-        $data = LaporanService::getLaporanPageData();
-        return view('admin.presensi.laporan', $data);
-    }
-
     public function getkaryawanbyunit(Request $request)
     {
         $karyawan = MonitoringService::getKaryawanByUnit($request->unit);
@@ -103,6 +98,31 @@ class AdminPresensiController extends Controller
     public function cetaklaporan(Request $request)
     {
         return LaporanService::cetakLaporan($request);
+    }
+
+    /**
+     * Export laporan presensi sebagai Excel (.xlsx) — sheet gabungan per hari.
+     */
+    public function cetakLaporanExcel(Request $request)
+    {
+        $hasil = LaporanService::barisExcel($request);
+        if ($hasil instanceof \Illuminate\Http\RedirectResponse) {
+            return $hasil;
+        }
+
+        $spreadsheet = \App\Exports\LaporanPresensiExport::build(
+            $hasil['rows'],
+            $hasil['judul'],
+            $hasil['subjudul']
+        );
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $nama = 'Laporan_Presensi_' . $hasil['nama'] . '.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $nama, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     public function previewLaporan(Request $request)

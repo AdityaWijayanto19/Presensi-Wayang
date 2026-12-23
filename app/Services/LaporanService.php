@@ -79,9 +79,93 @@ class LaporanService
         return $pdf->stream('Laporan_Presensi_' . $data['karyawan']->nama_lengkap . '.pdf');
     }
 
+    /**
+     * Baris data Excel gabungan per hari — dibangun dari builder yang SAMA
+     * dengan PDF (buildLaporanData) agar isi laporan selalu konsisten.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, nama: string, judul: string, subjudul: string}
+     *         | \Illuminate\Http\RedirectResponse
+     */
+    public static function barisExcel(Request $request): array|\Illuminate\Http\RedirectResponse
+    {
+        $perPageusahaan = $request->tipe_export === 'perusahaan';
+
+        if (empty($request->bulan) || empty($request->tahun) || empty($request->unit)) {
+            return Redirect::back()->with('warning', 'Harap lengkapi seluruh filter terlebih dahulu');
+        }
+
+        $unitData = Unitperusahaan::where('unit', $request->unit)->first();
+        if (!$unitData) {
+            return Redirect::back()->with('warning', 'Data unit perusahaan tidak ditemukan');
+        }
+
+        if ($perPageusahaan) {
+            $targets = Karyawan::where('unit', $request->unit)->orderBy('nama_lengkap')->get();
+            if ($targets->isEmpty()) {
+                return Redirect::back()->with('warning', 'Tidak ada karyawan di unit ini');
+            }
+        } else {
+            $nik = $request->input('nik_laporan') ?: $request->input('nik');
+            if (empty($nik)) {
+                return Redirect::back()->with('warning', 'Harap lengkapi seluruh filter terlebih dahulu');
+            }
+            $targets = Karyawan::where('nik', $nik)->get();
+            if ($targets->isEmpty()) {
+                return Redirect::back()->with('warning', 'Data karyawan tidak ditemukan');
+            }
+        }
+
+        $rows = [];
+        foreach ($targets as $k) {
+            // Panggil builder PDF untuk tiap karyawan (sinkron sumber data).
+            $req = Request::create('/presensi/cetaklaporan', 'POST', array_merge($request->all(), [
+                'nik' => $k->nik,
+                'tipe_export' => 'karyawan',
+            ]));
+            $data = self::buildLaporanData($req);
+            if ($data instanceof \Illuminate\Http\RedirectResponse) {
+                continue;
+            }
+
+            foreach ($data['days'] as $day) {
+                $p = $day['presensi'];
+                $jamKerja = '-';
+                if ($p && $p->jam_out != null) {
+                    $menit = (strtotime($p->jam_out) - strtotime($p->jam_in)) / 60;
+                    $jamKerja = round($menit / 60, 2);
+                }
+
+                $rows[] = [
+                    'nik' => $k->nik,
+                    'nama' => $k->nama_lengkap,
+                    'unit' => $k->unitperusahaan->perusahaan ?? $k->unit,
+                    'tanggal' => $day['tanggal']->format('d-m-Y'),
+                    'jam_masuk' => ($p && $p->jam_in) ? substr((string) $p->jam_in, 0, 5) : '-',
+                    'jam_pulang' => ($p && $p->jam_out) ? substr((string) $p->jam_out, 0, 5) : '-',
+                    'jam_kerja' => $jamKerja,
+                    'keterangan' => $day['keterangan'],
+                ];
+            }
+        }
+
+        [$startDate, $endDate] = self::getCutoffDates((int) $request->bulan, (int) $request->tahun);
+        $subjudul = 'Periode ' . $startDate->format('d M Y') . ' - ' . $endDate->format('d M Y');
+
+        return [
+            'rows' => $rows,
+            'nama' => $perPageusahaan
+                ? $unitData->perusahaan
+                : $targets->first()->nama_lengkap,
+            'judul' => 'Laporan Presensi ' . ($perPageusahaan ? $unitData->perusahaan : $targets->first()->nama_lengkap),
+            'subjudul' => $subjudul,
+        ];
+    }
+
     private static function buildLaporanData(Request $request): array|\Illuminate\Http\RedirectResponse
     {
-        $nik = $request->nik;
+        // Form laporan memakai field "nik_laporan" (hindari bentrok dengan
+        // dropdown "nik" lain di halaman monitoring); tetap dukung "nik" lama.
+        $nik = $request->input('nik_laporan') ?: $request->input('nik');
         $bulan = $request->bulan;
         $tahun = $request->tahun;
         $unit = $request->unit;

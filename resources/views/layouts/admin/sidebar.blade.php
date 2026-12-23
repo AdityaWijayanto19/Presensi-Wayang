@@ -95,17 +95,6 @@
         </a>
         @endcan
 
-         {{-- Laporan --}}
-        @can('laporan-view')
-        <a class="flex items-center gap-2 px-2.5 py-2 rounded text-xs font-medium transition-colors {{ request()->is('panel/laporan') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}"
-           href="/panel/laporan">
-            <span class="flex-shrink-0 w-4 h-4">
-                <i data-lucide="bar-chart-3" style="width:16px;height:16px;"></i>
-            </span>
-            <span>Laporan Presensi</span>
-        </a>
-        @endcan
-
         {{-- Data Izin --}}
         @can('izin-view')
         <a class="flex items-center gap-2 px-2.5 py-2 rounded text-xs font-medium transition-colors {{ request()->is('panel/izin') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}"

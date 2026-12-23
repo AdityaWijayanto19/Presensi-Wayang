@@ -112,7 +112,7 @@
     {{-- Buttons --}}
     <div class="mt-2 flex gap-2">
         <x-admin.button variant="secondary" icon="eye" type="submit"
-            formaction="/presensi/lembur/previewlaporan" formtarget="_blank">Preview</x-admin.button>
+            formaction="/presensi/lembur/previewlaporan" formtarget="_blank">Preview PDF</x-admin.button>
         <x-admin.button variant="primary" icon="download" type="submit"
             class="flex-1">Download PDF</x-admin.button>
     </div>

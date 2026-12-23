@@ -6,6 +6,33 @@
 
 <x-admin.page-body>
 
+    @can('laporan-view')
+    <x-admin.card class="mb-3">
+        <div class="p-3" x-data="{ open: false }">
+            <button type="button" @click="open = !open"
+                class="w-full flex items-center gap-2 text-left">
+                <span class="flex-shrink-0 w-4 h-4 text-blue-600">
+                    <i data-lucide="file-text" style="width:16px;height:16px;"></i>
+                </span>
+                <span class="flex-1 text-sm font-semibold text-slate-700">
+                    Cetak Laporan Presensi (Periode Cut-off)
+                </span>
+                <span class="text-xs text-slate-400 hidden sm:inline">
+                    Rekap presensi per karyawan, periode 21 - 20
+                </span>
+                <svg class="w-4 h-4 text-slate-400 transition-transform duration-200"
+                    :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+
+            <div x-show="open" x-collapse x-cloak class="mt-3 border-t border-slate-100 pt-3">
+                @include('admin.presensi._form-laporan')
+            </div>
+        </div>
+    </x-admin.card>
+    @endcan
+
     <x-admin.card>
 
         <div class="p-3">
@@ -201,6 +228,45 @@
 
 @push('myscript')
 <script>
+    // Form laporan presensi (accordion di atas) — preview periode cut-off
+    function laporanForm() {
+        return {
+            tipeExport: 'perusahaan',
+            bulan: '{{ date("m") }}',
+            tahun: '{{ date("Y") }}',
+
+            get cutoffText() {
+                const namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                const b = parseInt(this.bulan) || 1;
+                const t = parseInt(this.tahun) || 2025;
+
+                let startMonth = b - 1;
+                let startYear = t;
+                if (startMonth === 0) {
+                    startMonth = 12;
+                    startYear = t - 1;
+                }
+
+                return `21 ${namaBulan[startMonth]} ${startYear} - 20 ${namaBulan[b]} ${t}`;
+            },
+
+            init() {
+                const self = this;
+                const bulanInput = document.querySelector('input[name="bulan"]');
+                const tahunInput = document.querySelector('input[name="tahun"]');
+                if (bulanInput) {
+                    bulanInput.addEventListener('change', function() { self.bulan = this.value; });
+                    bulanInput.addEventListener('input', function() { self.bulan = this.value; });
+                }
+                if (tahunInput) {
+                    tahunInput.addEventListener('change', function() { self.tahun = this.value; });
+                    tahunInput.addEventListener('input', function() { self.tahun = this.value; });
+                }
+            }
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
 
         flatpickr("#tanggal", {
@@ -211,6 +277,52 @@
             allowInput: true,
             disableMobile: "true"
         });
+
+        // ==================================================
+        // Form laporan: Unit -> dropdown Karyawan (searchable)
+        // ==================================================
+        (function() {
+            var laporanUnit = document.getElementById('laporan_unit');
+            if (laporanUnit) {
+                laporanUnit.addEventListener('change', function() {
+                    var unit = this.value;
+
+                    fetch('/getkaryawanbyunit', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: new URLSearchParams({
+                                unit: unit
+                            })
+                        })
+                        .then(function(r) {
+                            return r.json();
+                        })
+                        .then(function(res) {
+                            var opts = [{
+                                value: '',
+                                label: 'Pilih Karyawan'
+                            }];
+                            res.forEach(function(item) {
+                                opts.push({
+                                    value: item.nik,
+                                    label: item.nama_lengkap
+                                });
+                            });
+                            window.dispatchEvent(
+                                new CustomEvent('options-updated', {
+                                    detail: {
+                                        name: 'nik_laporan',
+                                        options: opts
+                                    }
+                                })
+                            );
+                        });
+                });
+            }
+        })();
 
         // ==================================================
         // Load Data Presensi
